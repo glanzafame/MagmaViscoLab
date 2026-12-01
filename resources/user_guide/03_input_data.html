@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/></head><body>
+<h1>Input data</h1>
+<h2 id="formats">Excel and CSV</h2>
+<p>Use <code>.xlsx</code> or <code>.csv</code> files with one header row and one sample per row. Sample names must be non-empty and unique. The first worksheet is read for Excel files. For CSV, UTF-8 with comma separators and decimal points is recommended; semicolon-separated files with decimal commas are also supported.</p>
+<h2 id="template">Input template</h2>
+<p>Select <b>DATA → Input template</b>, choose Excel or CSV, and save the file. The template contains three illustrative samples that can be replaced with your own data.</p>
+<p><b>Required header:</b></p>
+<p><code>Sample, SiO2, TiO2, Al2O3, FeO, Fe2O3, MnO, MgO, CaO, Na2O, K2O, P2O5, Cr2O3, H2O, F2O_1, Temperature, Crystals, Vesicles</code></p>
+<p class="small">Displayed chemical formulas: SiO<sub>2</sub>, TiO<sub>2</sub>, Al<sub>2</sub>O<sub>3</sub>, Fe<sub>2</sub>O<sub>3</sub>, Na<sub>2</sub>O, K<sub>2</sub>O, P<sub>2</sub>O<sub>5</sub>, Cr<sub>2</sub>O<sub>3</sub>, H<sub>2</sub>O and F<sub>2</sub>O<sub>−1</sub>. Keep the literal column names shown in the code line above when preparing files.</p>
+<h2 id="composition">Chemical composition</h2>
+<p>Enter liquid composition in wt%, not bulk-rock composition unless it represents the melt. FeO and Fe<sub>2</sub>O<sub>3</sub> can be supplied separately. Some models convert ferric iron to FeO equivalent, whereas Vetere et al. (2008) uses the Fe<sup>2+</sup>/Fe<sub>tot</sub> ratio explicitly. H<sub>2</sub>O is dissolved water. F<sub>2</sub>O<sub>−1</sub> is the fluorine oxide-equivalent field.</p>
+<h2 id="physical">Physical parameters</h2>
+<table><tr><th>Field</th><th>Unit</th><th>General input range</th></tr>
+<tr><td>Temperature</td><td>°C</td><td>0–2000</td></tr>
+<tr><td>H<sub>2</sub>O</td><td>wt%</td><td>0–20</td></tr>
+<tr><td>Crystals</td><td>vol%</td><td>0–100</td></tr>
+<tr><td>Vesicles</td><td>vol%</td><td>0–100</td></tr></table>
+<p>The sum of crystals and vesicles must remain below 100 vol%. Model-specific calibration limits may be narrower than these general GUI ranges.</p>
+<h2 id="editing">Editing inputs</h2>
+<p>Select a sample to edit its composition and physical parameters. The H<sub>2</sub>O field in the composition table and the physical-properties panel is synchronized. Some models impose dry conditions or disable unused inputs. Normalize rescales the current composition to 100 wt%; apply it only if this is consistent with the analytical basis of your dataset.</p>
+</body></html>

@@ -39,7 +39,8 @@ class Vona2016(BaseVesicleCorrection):
         self,
         vesicle_fraction,
         alpha,
-        beta
+        beta,
+        *, allow_extrapolation=False
     ):
 
         vesicles_percent = float(
@@ -65,7 +66,10 @@ class Vona2016(BaseVesicleCorrection):
                 "Vesicle content must be finite."
             )
 
-        if not 0.0 <= vesicles_percent <= 66.0:
+        if not 0 <= vesicles_percent < 100:
+            raise ValueError("Vesicle fraction must be between 0 and 100 vol% (exclusive upper bound).")
+
+        if not allow_extrapolation and not 0.0 <= vesicles_percent <= 66.0:
             raise ValueError(
                 "Vona et al. (2016) is calibrated for "
                 "vesicle contents between 0 and 66 vol%."

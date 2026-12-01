@@ -1,9 +1,9 @@
-from copy import deepcopy
-from dataclasses import asdict, dataclass
-
+"""Sample definition and input conversion for MagmaViscoLab."""
 
 from copy import deepcopy
 from dataclasses import asdict, dataclass
+import math
+import pandas as pd
 
 
 OXIDES = (
@@ -15,7 +15,7 @@ OXIDES = (
 @dataclass
 class Sample:
 
-    # --- Sample identification and composition ---------------------
+    # --- Sample identification and composition ---
 
     name: str = ""
 
@@ -34,13 +34,13 @@ class Sample:
     H2O: float = 0.0
     F2O_1: float = 0.0
 
-    # --- Physical properties ---------------------------------------
+    # --- Physical properties ---
 
     temperature: float = 1200.0
     crystals: float = 0.0
     Vesicles: float = 0.0
 
-    # --- Calculated viscosities and correction factors --------------
+    # --- Calculated viscosities and correction factors ---
 
     log10_eta_m: float | None = None
     log10_eta_mc: float | None = None
@@ -49,37 +49,78 @@ class Sample:
     eta_r_c: float | None = None
     eta_r_b: float | None = None
 
-    # --- Object utilities -------------------------------------------
+    # --- Object utilities ---
 
     def copy(self):
-        """Return an independent copy of the sample."""
         return deepcopy(self)
 
     def to_dict(self):
-        """Convert all sample fields to a dictionary."""
         return asdict(self)
 
-    # --- Construction from Excel data -------------------------------
+    # --- Input conversion ---
+
+    @staticmethod
+    def _numeric_value(data, key, default=0.0):
+
+        value = data.get(key, default)
+
+        if pd.isna(value):
+            return float(default)
+
+        if isinstance(value, str):
+            value = value.strip().replace(",", ".")
+
+            if not value:
+                return float(default)
+
+        try:
+            value = float(value)
+
+        except (ValueError, TypeError, OverflowError) as error:
+            raise ValueError(
+                f"Invalid numeric value in column '{key}': {value}"
+            ) from error
+
+        if not math.isfinite(value):
+            raise ValueError(
+                f"Non-finite numeric value in column '{key}'."
+            )
+
+        return value
+
+    # --- Construction from imported data ---
 
     @classmethod
     def from_dict(cls, data):
-        """Create a sample from one imported spreadsheet row."""
+        """Create a sample from an Excel or CSV row."""
+
+        data = {
+            str(key).strip(): value
+            for key, value in data.items()
+        }
+
+        name = data.get("Sample", "")
+
+        if pd.isna(name):
+            name = ""
+        elif isinstance(name, float) and name.is_integer():
+            name = str(int(name))
+        else:
+            name = str(name).strip()
+
         return cls(
-            name=data.get("Sample", ""),
+            name=name,
             **{
-                oxide: data.get(oxide, 0.0)
+                oxide: cls._numeric_value(data, oxide)
                 for oxide in OXIDES
             },
-            temperature=data.get(
-                "Temperature",
-                1200.0
+            temperature=cls._numeric_value(
+                data, "Temperature", 1200.0
             ),
-            crystals=data.get(
-                "Crystals",
-                0.0
+            crystals=cls._numeric_value(
+                data, "Crystals", 0.0
             ),
-            Vesicles=data.get(
-                "Vesicles",
-                0.0
+            Vesicles=cls._numeric_value(
+                data, "Vesicles", 0.0
             )
         )

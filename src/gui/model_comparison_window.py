@@ -1,4 +1,8 @@
-"""Compare published MVL models using one common sample and physical sweep
+"""Compare published MVL models using one common sample and physical sweep.
+
+Requires the updated ViscosityEngine and ModelsParametersPanel. All scientific
+calculations are delegated to the engine; this module supplies GUI controls,
+model-domain checks, plotting and reproducible exports.
 """
 
 from copy import deepcopy
@@ -11,7 +15,10 @@ import re
 from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
-
+from core.version import APP_DISPLAY_NAME
+from core.sample import OXIDES
+from data_io.data_writer import (EXPORT_FILTER, export_path, csv_paths,
+                                 write_csv_bundle, write_excel_workbook)
 import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
@@ -22,13 +29,14 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QTextDocument
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemView, QAbstractSpinBox, QCheckBox, QColorDialog, QComboBox, QDialog,
     QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
-    QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMessageBox,
+    QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow, QMessageBox,
     QProgressDialog, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
     QSplitter, QStyle, QStyledItemDelegate, QStyleOptionComboBox, QTabBar,
     QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from core.parameter_limits import PARAMETER_LIMITS
+from core.calibration_validator import WARNING, IGNORE, CalibrationError
 from gui.panels.models_parameters_panel import ModelsParametersPanel
 from gui.plot_window import PlotWindow, Plot2DToolbar, XValueSpinBox
 
@@ -203,8 +211,8 @@ class ModelComparisonWindow(QMainWindow):
                     settings.get(f"{group}_parameters") or {}
                 )
 
-        self.setWindowTitle("MagmaViscoLab – Compare models")
-        self.setWindowIcon(PlotWindow._mvl_icon(self))
+        self.setWindowTitle(f"{APP_DISPLAY_NAME} – Compare models")
+        self.setWindowIcon(QIcon(str(Path(__file__).resolve().parents[2] / "resources" / "logo.png")))
         self.resize(1500, 920)
         self.setMinimumSize(1120, 740)
         self._build_interface()
@@ -217,6 +225,9 @@ class ModelComparisonWindow(QMainWindow):
         self._updating = False
         self._sync_controls()
         self._draw_empty_plot()
+        selector = getattr(main_window, "calibration_selector", None)
+        if selector is not None:
+            selector.currentIndexChanged.connect(self._mark_dirty)
 
     # --- Interface --------------------------------------------------
 
@@ -415,6 +426,7 @@ class ModelComparisonWindow(QMainWindow):
         self.results_table.setMaximumHeight(175)
         self.results_table.setMinimumHeight(105)
         results.addWidget(self.results_table)
+        results.addWidget(self._create_calibration_warning())
         splitter.addWidget(right)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([445, 1020])
@@ -422,11 +434,11 @@ class ModelComparisonWindow(QMainWindow):
         footer = QHBoxLayout()
         self.status_label = self._note("Ready")
         footer.addWidget(self.status_label, 1)
-        self.export_excel_button = self._button("Export Excel", self.export_excel)
+        self.export_data_button = self._button("Export", self.export_data)
         self.export_plot_button = self._button("Export figure", self.export_plot)
-        self.export_excel_button.setEnabled(False)
+        self.export_data_button.setEnabled(False)
         self.export_plot_button.setEnabled(False)
-        footer.addWidget(self.export_excel_button)
+        footer.addWidget(self.export_data_button)
         footer.addWidget(self.export_plot_button)
         self.calculate_button = self._button(
             "Calculate comparison", self.calculate_comparison, "calculateButton"
@@ -743,9 +755,11 @@ class ModelComparisonWindow(QMainWindow):
         if self._updating or self._busy:
             return
         self._dirty = True
+        self._clear_calibration_warning()
+        self.errors_button.setEnabled(False)
         self._point_cache = None
         self._set_point_controls_enabled(False)
-        self.export_excel_button.setEnabled(False)
+        self.export_data_button.setEnabled(False)
         self.export_plot_button.setEnabled(False)
         message = "Settings changed — calculate again. Previous curves are still shown." if self._run else "Ready — select models and calculate."
         self.status_label.setText(message)
@@ -754,6 +768,7 @@ class ModelComparisonWindow(QMainWindow):
             self._update_table()
 
     def _reset_result_controls(self):
+        self._clear_calibration_warning()
         self.reference_selector.blockSignals(True)
         self.reference_selector.clear()
         self.reference_selector.blockSignals(False)
@@ -763,7 +778,7 @@ class ModelComparisonWindow(QMainWindow):
         self.point_label.setText("—")
         self.results_table.setRowCount(0)
         self.errors_button.setEnabled(False)
-        self.export_excel_button.setEnabled(False)
+        self.export_data_button.setEnabled(False)
         self.export_plot_button.setEnabled(False)
 
     # --- Parameter dialogs and numerical inputs ---------------------
@@ -962,7 +977,7 @@ class ModelComparisonWindow(QMainWindow):
             raise ValueError("Too many model evaluations. Increase Step or select fewer models.")
         base_sample, conditions = self._read_shared_inputs(float(values[0]))
         phases = tuple(self._required_phases())
-        base_settings = {}
+        base_settings = {"calibration_policy": getattr(self.viscosity_engine, "calibration_policy", WARNING)}
         for group in self.GROUPS:
             name = self._fixed_names[group]
             if group in phases and group != self._group and not name:
@@ -994,181 +1009,51 @@ class ModelComparisonWindow(QMainWindow):
         group = run["group"]
         settings[f"{group}_model"] = name
         settings[f"{group}_parameters"] = deepcopy(run["parameters"][name])
-        if "crystal" in run["phases"]:
+        if conditions.get(ModelComparisonWindow.STRAIN) is not None:
             rate_key = run["strain_keys"].get(settings["crystal_model"])
             if rate_key:
                 settings["crystal_parameters"][rate_key] = conditions[ModelComparisonWindow.STRAIN]
         return settings
 
-    @classmethod
-    def _physical_label(cls, name):
-        aliases = {"H2O": "H₂O", "Bubbles": "Vesicles", "Strain rate": cls.STRAIN,
-                   "strain_rate": cls.STRAIN, "γ̇": cls.STRAIN}
-        return cls.FIXED_NAMES.get(name, aliases.get(name, name))
-
-    @staticmethod
-    def _within_bounds(value, bounds, label, strict_upper=False):
-        minimum, maximum = bounds
-        if minimum is not None and value < minimum:
-            raise ValueError(f"{label} = {value:g}; minimum is {minimum:g}.")
-        if maximum is not None and (value >= maximum if strict_upper else value > maximum):
-            relation = "<" if strict_upper else "≤"
-            raise ValueError(f"{label} = {value:g}; required {relation} {maximum:g}.")
-
-    def _validate_models_at_point(self, phases, settings, conditions):
-        """Use the limit metadata already respected by MVL's 2D Plot."""
-        for group in phases:
-            name = settings[f"{group}_model"]
-            model = self._model(group, name)
-            parameters = settings[f"{group}_parameters"]
-            try:
-                for key, bounds in (getattr(model, "model_parameter_limits", {}) or {}).items():
-                    if key in parameters and isinstance(parameters[key], (int, float, np.number)):
-                        value = self._number(parameters[key], key)
-                        self._within_bounds(value, bounds, key)
-                limits = dict(getattr(model, "model_physical_limits", {}) or {})
-                dynamic_method = getattr(model, "get_dynamic_physical_limits", None)
-                dynamic = dynamic_method(deepcopy(parameters)) or {} if callable(dynamic_method) else {}
-                limits.update(dynamic)
-                for key, bounds in limits.items():
-                    label = self._physical_label(key)
-                    if label in conditions and conditions[label] is not None:
-                        self._within_bounds(
-                            conditions[label], bounds, label,
-                            strict_upper=(key in dynamic or label == "Vesicles"),
-                        )
-            except Exception as error:
-                raise ValueError(f"{name}: {error}") from error
 
     def _calculate_point(self, run, x_value):
-        """Evaluate the selected comparison and retain all six MVL outputs."""
         x_value = self._number(x_value, run["axis"])
         self._check_global_value(run["axis"], x_value)
-
         sample = deepcopy(run["sample"])
-        conditions = dict(run["shared"])
-        conditions[run["axis"]] = float(x_value)
-
+        conditions = dict(run["shared"], **{run["axis"]: float(x_value)})
         attribute = self.AXES[run["axis"]][0]
         if attribute:
             setattr(sample, attribute, float(x_value))
-
-        candidates, errors = {}, {}
-        point_settings = {}
-
-        base_settings = self._point_settings(
-            run,
-            run["models"][0],
-            conditions,
-        )
-
+        values, errors, all_results, all_result_errors = {}, {}, {}, {}
+        policy = run["base_settings"]["calibration_policy"]
         for name in run["models"]:
-            settings = self._point_settings(
-                run,
-                name,
-                conditions,
-            )
-            point_settings[name] = settings
-
-            try:
-                self._validate_models_at_point(
-                    run["phases"],
-                    settings,
-                    conditions,
-                )
-                candidates[name] = settings[
-                    f"{run['group']}_parameters"
-                ]
-            except Exception as error:
-                errors[name] = str(error)
-
-        results = {}
-
-        if candidates:
-            comparison = self.viscosity_engine.compare_models(
-                sample=sample,
-                group=run["group"],
-                models=candidates,
-                base_settings=base_settings,
-                outputs=(run["output"],),
-            )
-            results = comparison["results"]
-            errors.update(comparison["errors"])
-
-        values = {}
-
-        for name in run["models"]:
-            raw = float(
-                results.get(name, {}).get(
-                    run["output"],
-                    float("nan"),
-                )
-            )
-
-            if not math.isfinite(raw):
-                errors.setdefault(
-                    name,
-                    "No finite result at this X value.",
-                )
-
-            values[name] = raw
-
-        # The plotted comparison above remains unchanged.  In parallel,
-        # calculate the complete canonical MVL result so Excel can always
-        # contain ηm, ηr,c, ηmc, ηr,b, ηmb and ηmcb.
-        all_results = {}
-        all_result_errors = {}
-
-        for name in run["models"]:
-            if name in errors:
-                all_results[name] = {
-                    key: float("nan")
-                    for key in self.OUTPUTS
-                }
-                all_result_errors[name] = errors[name]
-                continue
-
-            try:
-                full_result = self.viscosity_engine.calculate(
-                    sample=deepcopy(sample),
-                    **point_settings[name],
-                )
-
-                all_results[name] = {
-                    key: float(
-                        full_result.get(
-                            key,
-                            float("nan"),
-                        )
-                    )
-                    for key in self.OUTPUTS
-                }
-
-                if not all(
-                    math.isfinite(value)
-                    for value in all_results[name].values()
-                ):
-                    all_result_errors[name] = (
-                        "One or more complete viscosity "
-                        "outputs are not finite."
-                    )
-                else:
-                    all_result_errors[name] = ""
-
-            except Exception as error:
-                all_results[name] = {
-                    key: float("nan")
-                    for key in self.OUTPUTS
-                }
-                all_result_errors[name] = str(error)
-
-        return (
-            conditions,
-            values,
-            errors,
-            all_results,
-            all_result_errors,
-        )
+            settings = self._point_settings(run, name, conditions)
+            result = {key: math.nan for key in self.OUTPUTS}
+            result.update(output_calibration={}, output_errors={})
+            for key in self.OUTPUTS:
+                try:
+                    answer = self.viscosity_engine.calculate_outputs(
+                        deepcopy(sample), deepcopy(settings), outputs=(key,))
+                    number = float(answer[key])
+                    if not math.isfinite(number):
+                        raise ValueError("Non-finite viscosity result.")
+                    result[key] = number
+                    result["output_calibration"][key] = answer.get("calibration") or {
+                        "policy": policy, "status": "not_assessed", "warnings": []}
+                except Exception as error:
+                    message = str(error) or type(error).__name__
+                    blocked = isinstance(error, CalibrationError)
+                    result["output_errors"][key] = message
+                    result["output_calibration"][key] = {
+                        "policy": policy, "status": "blocked_calibration" if blocked else "error",
+                        "warnings": [message] if blocked else []}
+            output = run["output"]
+            values[name] = result[output]
+            errors[name] = result["output_errors"].get(output, "")
+            all_results[name] = result
+            all_result_errors[name] = "; ".join(
+                f"{key}: {message}" for key, message in result["output_errors"].items())
+        return conditions, values, errors, all_results, all_result_errors
 
     def _evaluate_point(self, run, x_value):
         (
@@ -1210,7 +1095,7 @@ class ModelComparisonWindow(QMainWindow):
         self.tabs.setEnabled(False)
         self.calculate_button.setEnabled(False)
         self.reference_selector.setEnabled(False)
-        self.export_excel_button.setEnabled(False)
+        self.export_data_button.setEnabled(False)
         self.export_plot_button.setEnabled(False)
         progress = QProgressDialog("Comparing models…", "Cancel", 0, len(run["requested_x"]), self)
         progress.setWindowTitle("Compare models")
@@ -1271,7 +1156,7 @@ class ModelComparisonWindow(QMainWindow):
         error_count = sum(bool(error) for entries in run["errors"].values() for error in entries)
         self.errors_button.setText(f"Point errors ({error_count})…")
         self.errors_button.setEnabled(bool(error_count))
-        self.export_excel_button.setEnabled(True)
+        self.export_data_button.setEnabled(True)
         self.export_plot_button.setEnabled(bool(valid))
         successful = len(run["x"]) * len(run["models"]) - error_count
         prefix = "Cancelled · partial results. " if run["cancelled"] else "Completed. "
@@ -1382,6 +1267,7 @@ class ModelComparisonWindow(QMainWindow):
         self._apply_axis_options()
         self.toolbar.update()
         self.canvas.draw_idle()
+        self._update_calibration_warning()
         self._update_table()
 
     def _update_table(self, *_):
@@ -1436,18 +1322,24 @@ class ModelComparisonWindow(QMainWindow):
             index = int(matches[0])
             values = {name: run["plotted"][name][index] for name in run["models"]}
             errors = {name: run["errors"][name][index] for name in run["models"]}
+            point_results = {name: run["all_results"][name][index] for name in run["models"]}
         else:
             try:
                 (
                     _conditions,
                     values,
                     errors,
-                    _all_results,
+                    point_results,
                     _all_result_errors,
                 ) = self._calculate_point(run, x)
             except Exception as error:
                 values = {name: float("nan") for name in run["models"]}
                 errors = {name: str(error) for name in run["models"]}
+                point_results = {}
+        for name, result in point_results.items():
+            cal = result.get("output_calibration", {}).get(run["output"], {})
+            if cal.get("status") == "outside_calibration" and not errors.get(name):
+                errors[name] = "\n".join(map(str, cal.get("warnings") or [])) or "Outside checked calibration limits."
         self._point_cache = (x, values, errors)
         return values, errors
 
@@ -1728,7 +1620,7 @@ class ModelComparisonWindow(QMainWindow):
         limit = 2000
         layout.addWidget(self._note(
             f"{len(rows)} failed model points. Curves have gaps at these positions. "
-            + (f"Showing the first {limit}; Export Excel includes all errors." if len(rows) > limit else "")
+            + (f"Showing the first {limit}; Data export includes all errors." if len(rows) > limit else "")
         ))
         table = self._table(("Model", self.AXES[self._run["axis"]][1], "Reason"))
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
@@ -1926,7 +1818,7 @@ class ModelComparisonWindow(QMainWindow):
                     }
                 )
 
-                for group in run["phases"]:
+                for group in self.GROUPS:
                     if group != run["group"]:
                         row[
                             model_columns[group]
@@ -1946,12 +1838,18 @@ class ModelComparisonWindow(QMainWindow):
                         f"{group}_parameters"
                     ].items():
                         # Strain rate is already a physical/X column.
-                        if key != rate_key:
+                        if key != rate_key or conditions.get(self.STRAIN) is None:
                             row[
                                 f"{parameter_prefixes[group]} "
                                 f"- {key}"
                             ] = value
 
+                row["Calibration policy"] = run["base_settings"]["calibration_policy"]
+                for key, title in self.OUTPUT_TITLES.items():
+                    cal = complete["output_calibration"].get(key, {})
+                    row[f"{title} — calibration status"] = cal.get("status", "not_assessed")
+                    row[f"{title} — calibration warnings"] = "\n".join(map(str, cal.get("warnings") or []))
+                    row[f"{title} — error"] = complete["output_errors"].get(key, "")
                 if has_errors:
                     row["Error"] = run["errors"][
                         name
@@ -2020,7 +1918,7 @@ class ModelComparisonWindow(QMainWindow):
                 ),
         }
 
-        for oxide in self.oxide_names:
+        for oxide in dict.fromkeys((*self.oxide_names, *OXIDES)):
             if not hasattr(sample, oxide):
                 continue
 
@@ -2035,106 +1933,83 @@ class ModelComparisonWindow(QMainWindow):
                 oxide,
             )
 
+        sheet_name = PlotWindow.make_sheet_name(sheet_name, {"samples", "parameters"})
+        metadata = [
+            ("Calculation UTC", run["created_utc"]),
+            ("Compared family", run["group"]),
+            ("Compared models", "; ".join(run["models"])),
+            ("Displayed output", output),
+            ("Reference model", reference),
+            ("X axis", self.AXES[run["axis"]][1]),
+            *[(f"X {label}", value) for label, value in zip(("From", "To", "Step"), run["range"])],
+            ("Completed X points", len(run["x"])),
+            ("Requested X points", len(run["requested_x"])),
+            ("Calculation status", "Partial (cancelled)" if run["cancelled"] else "Completed"),
+            ("Calibration policy", run["base_settings"]["calibration_policy"]),
+            ("Calibration scope", "Implemented checks only; not the full experimental domain."),
+            ("Sample inputs", "Snapshot at the first X point; result rows contain the swept values."),
+        ]
+        for label, value in run["shared"].items():
+            if label != run["axis"] and value is not None:
+                metadata.append((f"Shared {self.AXES[label][1]}", value))
+        for group in self.GROUPS:
+            if group == run["group"]:
+                model_parameters = run["parameters"].items()
+            else:
+                name = run["base_settings"][f"{group}_model"]
+                metadata.append((f"Fixed {group} model", name))
+                model_parameters = [(name, run["base_settings"][f"{group}_parameters"])]
+            for name, parameters in model_parameters:
+                rate_key = run["strain_keys"].get(name) if group == "crystal" else None
+                for key, value in parameters.items():
+                    if key == rate_key and run["shared"].get(self.STRAIN) is not None:
+                        value = "Supplied by X range" if run["axis"] == self.STRAIN else run["shared"][self.STRAIN]
+                    metadata.append((f"{name} — {key}", value))
         return {
-            sheet_name:
-                pd.DataFrame(rows),
-
-            "Samples":
-                pd.DataFrame(
-                    [sample_row]
-                ),
+            "Parameters": pd.DataFrame(metadata, columns=["Parameter", "Value"]),
+            sheet_name: pd.DataFrame(rows),
+            "Samples": pd.DataFrame([sample_row]),
         }
 
     def write_excel(self, filename):
-        from openpyxl.styles import Alignment
-
-        frames = self.export_frames()
-        with pd.ExcelWriter(filename, engine="openpyxl") as writer:
-            for sheet_name, frame in frames.items():
-                frame.to_excel(writer, sheet_name=sheet_name, index=False)
-                sheet = writer.sheets[sheet_name]
-                sheet.freeze_panes = "A2"
-                sheet.auto_filter.ref = sheet.dimensions
-                for cells in sheet.columns:
-                    header = cells[0]
-                    sheet.column_dimensions[header.column_letter].width = min(
-                        38, max(14, len(str(header.value)) + 2)
-                    )
-                    header.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                sheet.row_dimensions[1].height = 44
-                # Sample identifiers and messages are literal text, including '='.
-                for row in sheet.iter_rows():
-                    for cell in row:
-                        if cell.data_type == "f":
-                            cell.data_type = "s"
-        self._format_excel_subscripts(filename)
+        return write_excel_workbook(filename, self.export_frames(), self._format_excel_subscripts)
 
     @staticmethod
     def _format_excel_subscripts(filename):
-        """Keep η normal and its phase letters subscripted in Excel headers.
+        PlotWindow._format_excel_subscripts(filename)
 
-        Header-only OOXML formatting also supports openpyxl versions without
-        CellRichText. Scientific values and worksheet structure are untouched.
-        """
-        namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-        tag = lambda name: f"{{{namespace}}}{name}"
-        pattern = re.compile(r"η(mcb|mc|mb|m|r,[cb])")
-        path = Path(filename)
-        with NamedTemporaryFile(dir=path.parent, suffix=".xlsx", delete=False) as temporary:
-            temporary_path = Path(temporary.name)
-        try:
-            with ZipFile(path) as source, ZipFile(temporary_path, "w") as target:
-                for entry in source.infolist():
-                    content = source.read(entry.filename)
-                    if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", entry.filename):
-                        root = ET.fromstring(content)
-                        header = root.find(f"{tag('sheetData')}/{tag('row')}[@r='1']")
-                        for cell in header if header is not None else ():
-                            inline = cell.find(tag("is"))
-                            if inline is None:
-                                continue
-                            text = "".join(inline.itertext())
-                            matches = list(pattern.finditer(text))
-                            if not matches:
-                                continue
-                            inline.clear()
-                            parts, start = [], 0
-                            for match in matches:
-                                parts.extend(((text[start:match.start(1)], False), (match.group(1), True)))
-                                start = match.end()
-                            parts.append((text[start:], False))
-                            for value, subscript in parts:
-                                if not value:
-                                    continue
-                                run = ET.SubElement(inline, tag("r"))
-                                font = ET.SubElement(run, tag("rPr"))
-                                ET.SubElement(font, tag("b"))
-                                if subscript:
-                                    ET.SubElement(font, tag("vertAlign"), {"val": "subscript"})
-                                value_element = ET.SubElement(run, tag("t"))
-                                value_element.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
-                                value_element.text = value
-                        content = ET.tostring(root, encoding="utf-8", xml_declaration=True)
-                    target.writestr(entry, content)
-            os.replace(temporary_path, path)
-        finally:
-            temporary_path.unlink(missing_ok=True)
+    def write_csv(self, filename):
+        frames = self.export_frames()
+        metadata = frames.pop("Parameters")
+        frames.pop("Samples")
+        sample = self._run["sample"]
+        snapshots = [{"Sample": str(sample.name),
+                      **{oxide: getattr(sample, oxide, 0.0) for oxide in OXIDES},
+                      "Temperature": sample.temperature, "Crystals": sample.crystals,
+                      "Vesicles": sample.Vesicles}]
+        return write_csv_bundle(filename, pd.concat(list(frames.values()), ignore_index=True),
+                                metadata, snapshots)
 
-    def export_excel(self):
-        if self._run is None or self._dirty:
+    def export_data(self):
+        if self._run is None or self._dirty or self._busy:
             return
-        filename, _ = QFileDialog.getSaveFileName(
-            self, "Export model comparison", "MVL_model_comparison.xlsx", "Excel files (*.xlsx)"
-        )
+        filename, selected_filter = QFileDialog.getSaveFileName(
+            self, "Export model comparison", "MVL_model_comparison.xlsx", EXPORT_FILTER)
         if not filename:
             return
-        if not filename.lower().endswith(".xlsx"):
-            filename += ".xlsx"
+        path = export_path(filename, selected_filter)
+        targets = csv_paths(path) if path.suffix.lower() == ".csv" else (path,)
+        existing = [str(item) for item in targets if item.exists()]
+        if existing and QMessageBox.question(
+                self, "Confirm overwrite", "Replace existing file(s)?\n\n" + "\n".join(existing),
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
         try:
-            self.write_excel(filename)
-            self.status_label.setText(f"Exported comparison: {filename}")
+            paths = self.write_csv(path) if path.suffix.lower() == ".csv" else self.write_excel(path)
+            self.status_label.setText(f"Exported comparison: {path}")
+            QMessageBox.information(self, "Export completed", "Saved comparison data:\n\n" + "\n".join(map(str, paths)))
         except Exception as error:
-            QMessageBox.critical(self, "Excel export error", str(error))
+            QMessageBox.critical(self, "Export error", f"Unable to export data.\n\n{error}")
 
     def export_plot(self):
         if self._run is None or self._dirty:
@@ -2154,3 +2029,98 @@ class ModelComparisonWindow(QMainWindow):
             self.status_label.setText(f"Exported figure: {filename}")
         except Exception as error:
             QMessageBox.critical(self, "Figure export error", str(error))
+
+    def _create_calibration_warning(self):
+        """Use the same orange warning style as the main results panel."""
+        box = QFrame()
+        box.setObjectName("calibrationWarning")
+        box.setStyleSheet("""
+            QFrame#calibrationWarning {
+                background-color: #fff4e5;
+                border: 1px solid #e6c28a;
+                border-radius: 6px;
+            }
+            QFrame#calibrationWarning QLabel {
+                background: transparent; border: none; color: #925500;
+            }
+        """)
+        layout = QHBoxLayout(box)
+        layout.setContentsMargins(10, 7, 10, 7)
+        icon = QLabel("⚠")
+        icon.setStyleSheet("font-size:18pt; color:#a86a15;")
+        icon.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        layout.addWidget(icon)
+        content = QVBoxLayout()
+        content.setSpacing(3)
+        self.calibration_status_label = QLabel("Outside checked calibration limits")
+        self.calibration_status_label.setStyleSheet("font-size:10pt; font-weight:bold;")
+        self.calibration_details_label = QLabel()
+        self.calibration_details_label.setTextFormat(Qt.PlainText)
+        self.calibration_details_label.setWordWrap(True)
+        self.calibration_details_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.calibration_details_label.setStyleSheet("font-size:9pt;")
+        content.addWidget(self.calibration_status_label)
+        content.addWidget(self.calibration_details_label)
+        layout.addLayout(content, 1)
+        self.calibration_box = box
+        self._calibration_warning_details = []
+        self.calibration_details_button = self._button("Details…", self._show_calibration_details, "smallButton")
+        layout.addWidget(self.calibration_details_button, 0, Qt.AlignTop)
+        box.hide()
+        return box
+
+    def _clear_calibration_warning(self):
+        self._calibration_warning_details = []
+        self.calibration_details_label.clear()
+        self.calibration_box.hide()
+
+    def _show_calibration_details(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Calibration warnings")
+        dialog.resize(900, 500)
+        layout = QVBoxLayout(dialog)
+        details = self._calibration_warning_details
+        layout.addWidget(self._note(f"{len(details)} outside checked limits. Showing up to 2,000 points; Data export contains all warnings."))
+        table = QTableWidget(min(2000, len(details)), 3)
+        table.setHorizontalHeaderLabels(("Model", self.AXES[self._run["axis"]][1], "Warning"))
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        table.verticalHeader().hide()
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        for row, (name, x, warning) in enumerate(details[:2000]):
+            for column, text in enumerate((name, f"{x:.12g}", warning)):
+                item = QTableWidgetItem(text)
+                item.setToolTip(text)
+                table.setItem(row, column, item)
+        table.resizeRowsToContents()
+        layout.addWidget(table)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def _update_calibration_warning(self):
+        self._clear_calibration_warning()
+        run = self._run
+        if not run or self._dirty or run["base_settings"]["calibration_policy"] != WARNING:
+            return
+        details, counts = [], []
+        for name, points in run["all_results"].items():
+            count = 0
+            for x, result in zip(run["x"], points):
+                cal = result["output_calibration"].get(run["output"], {})
+                if cal.get("status") != "outside_calibration":
+                    continue
+                count += 1
+                details.append((name, x, "\n".join(map(str, cal.get("warnings") or [])) or "Outside checked calibration limits."))
+            if count:
+                counts.append((name, count))
+        if details:
+            self._calibration_warning_details = details
+            preview = "; ".join(f"{name}: {count}" for name, count in counts[:5])
+            self.calibration_details_label.setText(
+                f"{len(details)} calculated model point(s) in {len(counts)} model(s).\n"
+                f"Affected models: {preview}\nFirst warning: {details[0][2]}")
+            self.calibration_box.show()
+

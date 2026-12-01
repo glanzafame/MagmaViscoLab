@@ -1,17 +1,18 @@
 cff-version: 1.2.0
-message: "If you use MagmaViscoLab in your research, please cite this software."
+message: "If you use MagmaViscoLab, please cite this software and the original rheological models."
+title: MagmaViscoLab
 type: software
-title: "MagmaViscoLab"
-version: "1.0.0"
-date-released: 2026-09-12
-doi: "10.5281/zenodo.22725866"
-license: GPL-3.0-or-later
-
+version: "1.1"
 authors:
-  - family-names: "Lanzafame"
-    given-names: "Gabriele"
-    orcid: "https://orcid.org/0000-0001-5352-9918"
-    affiliation: "Università degli Studi di Catania"
-
+  - family-names: Lanzafame
+    given-names: Gabriele
 repository-code: "https://github.com/glanzafame/MagmaViscoLab"
-url: "https://doi.org/10.5281/zenodo.22725866"
+license: GPL-3.0
+abstract: "MagmaViscoLab (MVL) is a scientific software package for calculating, visualising and comparing the viscosity of silicate melts and crystal- and vesicle-bearing magmas. It implements 22 rheological models and is available as a desktop application, a Python package and a web application."
+keywords:
+  - magma viscosity
+  - melt viscosity
+  - rheology
+  - crystallisation
+  - volcanology
+  - petrology

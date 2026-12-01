@@ -1,0 +1,16 @@
+
+body { font-family: Arial, sans-serif; font-size: 11pt; color: #30434d; background: white; }
+h1 { color:#073c56; font-size:24pt; margin:0 0 16px 0; }
+h2 { color:#075f79; font-size:15pt; margin:18px 0 8px 0; }
+h3 { color:#18384a; font-size:12pt; margin:14px 0 4px 0; font-weight: bold; }
+p, li { line-height: 142%; margin: 6px 0; }
+ul, ol { margin-top: 6px; }
+code { background:#eef5f8; color:#073c56; padding:1px 3px; }
+table { border-collapse:collapse; margin:10px 0 14px 0; width:100%; }
+th { background:#19556f; color:white; padding:7px; text-align:left; }
+td { border:1px solid #d2dde3; padding:7px; vertical-align:top; }
+a { color:#0785a8; }
+hr { border:none; border-top:1px solid #dfe7eb; margin:14px 0; }
+p.equation { margin-top: 6px; margin-bottom: 8px; }
+p.model-note { color:#526572; margin: 4px 0 12px 0; font-size: 10pt; }
+.small { color:#526572; font-size:10pt; }

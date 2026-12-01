@@ -81,14 +81,14 @@ class Giordano2008(BaseViscosityModel):
         "C11": 0.30
     }
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         temperature = float(sample.temperature)
         water = float(sample.H2O)
 
         self.validate_physical_parameters(
             temperature,
-            water
+            water, allow_extrapolation=allow_extrapolation
         )
 
         feo = float(
@@ -158,8 +158,11 @@ class Giordano2008(BaseViscosityModel):
     def validate_physical_parameters(
         self,
         temperature,
-        water
+        water, *, allow_extrapolation=False
     ):
+
+        if not math.isfinite(temperature) or temperature <= -273.15 or not math.isfinite(water) or not 0 <= water < 100:
+            raise ValueError("Invalid temperature or H₂O content.")
 
         t_min, t_max = (
             self.model_physical_limits[
@@ -167,7 +170,7 @@ class Giordano2008(BaseViscosityModel):
             ]
         )
 
-        if not t_min <= temperature <= t_max:
+        if not allow_extrapolation and not t_min <= temperature <= t_max:
             raise ValueError(
                 "Giordano et al. (2008) calibration "
                 f"temperature range is "
@@ -180,7 +183,7 @@ class Giordano2008(BaseViscosityModel):
             ]
         )
 
-        if not h_min <= water <= h_max:
+        if not allow_extrapolation and not h_min <= water <= h_max:
             raise ValueError(
                 "Giordano et al. (2008) calibration "
                 f"H₂O range is "

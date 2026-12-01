@@ -1,0 +1,6 @@
+MagmaViscoLab Web 1.1 — scientific notation, direct downloads and Web User Guide
+Environment: Linux, Python 3.13.5, pandas 2.2.3, Plotly 6.5.2; original MVL 1.1 wheel in isolated import path.
+52 backend/static tests passed; Streamlit AppTest module skipped because Streamlit is not installed.
+Three new checks cover true subscripts and plain display labels, safe model-symbol formatting, and Web guide/favicon/direct-download source assets. Existing regression tests retained; updated display-label assertions follow the new markup.
+Python syntax compiled successfully. The vendor wheel is byte-for-byte unchanged (SHA-256 475112a205caf80d32bac57911c2199c98825d9d24ada65f0e6f9af52ff6f5c5).
+Original scientific model equations and numerical calculations unchanged. Export schema and data unchanged. The actual browser display, download clicks and favicon require local verification; static tests are not browser tests.

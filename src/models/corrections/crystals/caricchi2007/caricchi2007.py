@@ -38,7 +38,8 @@ class Caricchi2007(BaseCrystalCorrection):
     def calculate(
         self,
         crystal_fraction,
-        strain_rate
+        strain_rate,
+        *, allow_extrapolation=False
     ):
 
         try:
@@ -69,7 +70,10 @@ class Caricchi2007(BaseCrystalCorrection):
         phi_min = phi_min_vol / 100.0
         phi_max_limit = phi_max_vol / 100.0
 
-        if not phi_min <= phi <= phi_max_limit:
+        if not 0 <= phi <= 1 or strain_rate <= 0:
+            raise ValueError("Invalid crystal fraction or strain rate.")
+
+        if not allow_extrapolation and not phi_min <= phi <= phi_max_limit:
             raise ValueError(
                 "Caricchi et al. (2007) is calibrated "
                 f"for {phi_min_vol:g}–{phi_max_vol:g} vol% "
@@ -87,7 +91,7 @@ class Caricchi2007(BaseCrystalCorrection):
             ]
         )
 
-        if not rate_min <= strain_rate <= rate_max:
+        if not allow_extrapolation and not rate_min <= strain_rate <= rate_max:
             raise ValueError(
                 "Caricchi et al. (2007) is parameterized "
                 f"for strain rates between "

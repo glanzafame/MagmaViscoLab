@@ -67,7 +67,7 @@ class DiGenova2023(BaseViscosityModel):
     # CALCULATE
     # =====================================================
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         temperature_k = (
             float(sample.temperature)
@@ -87,7 +87,7 @@ class DiGenova2023(BaseViscosityModel):
 
         minimum, maximum = self.WATER_MOL_LIMITS
 
-        if not minimum <= water_mol_percent <= maximum:
+        if not allow_extrapolation and not minimum <= water_mol_percent <= maximum:
             raise ValueError(
                 "Di Genova et al. (2023) is calibrated "
                 f"for {minimum:g}–{maximum:g} mol% H₂O. "

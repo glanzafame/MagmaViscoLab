@@ -1,17 +1,26 @@
+# Virtual environments, editors, bytecode and build outputs
 .venv/
 venv/
-env/
-__pycache__/
-*.py[cod]
-*.egg-info/
-build/
-dist/
-Output/
 .vscode/
 .idea/
-.DS_Store
-Thumbs.db
-~$*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+*.egg-info/
+/build/
+/dist/
+/python_build/
+/installer/output/
+*.exe
+*.msi
+# Keep the release wheel in web/vendor; do not ignore it.
+*.whl
+!/web/vendor/magmaviscolab-1.1-py3-none-any.whl
+# Local configuration and credentials
 .env
 .env.*
-!.env.example
+.streamlit/secrets.toml
+*.pem
+.DS_Store
+Thumbs.db

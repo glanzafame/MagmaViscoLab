@@ -46,7 +46,7 @@ class Valdivia2023(BaseViscosityModel):
     # CALCULATE
     # =====================================================
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         temperature = float(sample.temperature)
         water = float(sample.H2O)
@@ -65,7 +65,10 @@ class Valdivia2023(BaseViscosityModel):
             "H₂O"
         ]
 
-        if not h_min <= water <= h_max:
+        if not math.isfinite(water) or not 0 <= water < 100:
+            raise ValueError("Invalid H₂O content.")
+
+        if not allow_extrapolation and not h_min <= water <= h_max:
             raise ValueError(
                 "Valdivia et al. (2023) is calibrated "
                 f"for {h_min:g}–{h_max:g} wt% H₂O."

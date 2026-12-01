@@ -1,0 +1,13 @@
+MagmaViscoLab 1.1 — optional plotting verification
+Installed wheel: magmaviscolab-1.1-py3-none-any.whl
+Python 3.13.5 (Linux), Matplotlib 3.10.8, pandas 2.2.3, NumPy 2.3.5
+157 pytest cases PASS (124 existing + 33 plotting cases).
+107 numerical benchmark cases PASS (86 equation, 15 policy, 6 integration).
+183 canonical desktop src/resources/templates files identical to previous archive.
+All original wheel package files unchanged except __init__.py; plotting.py added.
+All three example figures and CSV tables generated on the Agg backend.
+Optional Matplotlib import failure tested; numerical API remains usable without it.
+The graphical backend on Windows and interactive display have not been tested.
+Prior author spreadsheet comparisons retained, not rerun.
+No empirical calibration validation is implied.
+Version remains 1.1 by request; force-reinstall the wheel to replace the older build.

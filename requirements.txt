@@ -1,6 +1,5 @@
-# Direct runtime dependencies; versions are not pinned.
-PySide6
-matplotlib
-numpy
-pandas
-openpyxl
+# Cloud entry point: streamlit_app.py (repository root)
+./web/vendor/magmaviscolab-1.1-py3-none-any.whl
+streamlit>=1.40,<2
+plotly>=6,<7
+Pillow

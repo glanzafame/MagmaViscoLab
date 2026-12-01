@@ -1,0 +1,8 @@
+log10_eta_m: 1.13861382365
+log10_eta_mc: 1.76690711997
+log10_eta_mb: 1.18437131421
+log10_eta_mcb: 1.81266461053
+eta_r_c: 4.24906423265
+eta_r_b: 1.11111111111
+Calibration: not_assessed
+Effective viscosity (Pa s): 64.96278131855891
