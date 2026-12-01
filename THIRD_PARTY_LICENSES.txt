@@ -1,13 +1,13 @@
-MagmaViscoLab 1.1 — Windows distribution: third-party licence notices
-PRELIMINARY — UPDATED AFTER BINARY PROVENANCE REVIEW — NOT READY FOR PUBLIC DISTRIBUTION
+﻿MagmaViscoLab 1.1 — Windows distribution: third-party licence notices
+Version 1.1 | Third-party software, licence texts and source references
 
-MagmaViscoLab is licensed under GNU GPL version 3 (see LICENSE). Third-party components retain their own copyrights and licence terms. This inventory is derived from the Windows build audit (Python 3.14.6, PyInstaller 6.22.3). The original collected notice texts are under licenses/. This is not a complete legal compliance determination.
+MagmaViscoLab is licensed under GNU GPL version 3 (see LICENSE). Third-party components retain their own copyrights and licence terms. This inventory is derived from the Windows build audit (Python 3.14.6, PyInstaller 6.22.3). The original collected notice texts are under licenses/. This document records the collected notices and the results and limitations of the Windows distribution audit; it is not an independent legal compliance certification.
 
 Python runtime: 3.14.6 — Python Software Foundation licence; original notice in licenses/python_runtime_notices/. Source: https://www.python.org/downloads/release/python-3146/
 
 The build environment snapshot (MVL_build_requirements.txt) records 26 installed distributions. It is not a manifest of redistributed files. In particular, Qt PDF and Qt WebEngine packages remain installed in the build environment; this alone does not establish their redistribution. Build-only tools are subject to their own licences; their presence in the build environment does not establish inclusion in the installer.
 
-Python packages observed in the earlier packaged modules or runtime support audit:
+Python packages identified in the packaged modules or runtime support audit:
 - contourpy 1.4.0: BSD-3-Clause
 - cycler 0.12.1: BSD-3-Clause
 - et_xmlfile 2.0.0: MIT; see original notices
@@ -28,35 +28,34 @@ Python packages observed in the earlier packaged modules or runtime support audi
 Qt and Qt for Python:
 - PySide6 / PySide6 Essentials / Addons / Shiboken6 6.12.1 are installed in the build environment. The retained native files under PySide6 and shiboken6 were compared against the downloaded Windows x64 wheels. All 47 DLL/PYD files matched by SHA-256: 42 matched PySide6 Essentials and 5 matched Shiboken6. No retained native file in this comparison was attributed to the Addons wheel. See MVL_Qt_wheel_comparison.csv (internal audit record). This comparison establishes binary identity with the downloaded wheels, not independent publisher authentication, complete package coverage or exact source/build correspondence.
 - Open-source licence options: GPL/LGPL as applicable by module; see https://doc.qt.io/qt-6.12/licensing.html .
-- Qt PDF and Qt Virtual Keyboard were detected in the original bundle. No native file with a Qt PDF or Virtual Keyboard name appears in the final native inventory (REVIEW.txt, 1 December 2026). Confirm the final installed contents and functional behaviour.
+- Qt PDF and Qt Virtual Keyboard were detected in the original bundle. No native file with a Qt PDF or Virtual Keyboard name appears in the final native inventory (REVIEW.txt, 1 December 2026). The developer reported successful installation and functional testing on two Windows computers.
 - Qt WebEngine runtime DLLs and process were not observed in the earlier audit. Its installation in the build environment is not evidence of redistribution.
-- The optional software OpenGL renderer opengl32sw.dll was moved outside the distribution tree into a backup. Its absence and functional tests on the developer's computer were reported as confirmed; test the final installed copy on a separate Windows system.
+- The optional software OpenGL renderer opengl32sw.dll was moved outside the distribution tree into a backup. Its absence from the audited distribution was confirmed, and successful installer tests on two Windows computers were reported by the developer.
 - Qt GPLv3 and LGPLv3 text copies are under licenses/Qt/. The subsequent upstream notice collection recorded 109 attribution records, 62 referenced notice files, 15 additional recovered files and zero unresolved references. See licenses/Qt/ATTRIBUTIONS.txt and licenses/Qt/UPSTREAM_NOTICES.zip. This establishes reference resolution, not completeness of all applicable notices or licence eligibility.
 
 Other native components:
-- OpenSSL 3.5.7 (libcrypto-3.dll and libssl-3.dll): Apache License 2.0; the upstream licence was downloaded to licenses/OpenSSL/LICENSE.txt. Confirm any additional notices specific to the binaries.
-- SQLite 3.50.4: upstream SQLite is released into the public domain; see https://sqlite.org/copyright.html . Confirm provenance and any build-specific notices.
-- libffi-8.dll: libffi uses an MIT-style licence; the ABI name does not establish the upstream version. A libffi notice was identified in the collected Python notices; verify correspondence.
-- NumPy's collected notices include OpenBLAS, LAPACK and GCC runtime notices; confirm coverage for the actual packaged binaries.
-- Microsoft Visual C++ Runtime: 12 DLL instances, including renamed copies in numpy.libs and pandas.libs; versions reported as 14.40.33810.0, 14.42.34438.0 and 14.44.35211.0. Eight DLL instances under PySide6/shiboken6 match the downloaded wheels. The developer's signature audit reports valid signatures; signatures and matching hashes do not establish redistribution permission. The CPython Windows CRT conditions were downloaded to licenses/Microsoft/PYTHON_CRT_LICENSE.txt. These conditions do not automatically establish rights for the other packages' DLLs or satisfy any required end-user agreement. Microsoft terms apply to Microsoft code, not to MVL itself. Review applicable permissions and terms before public distribution:
+- OpenSSL 3.5.7 (libcrypto-3.dll and libssl-3.dll): Apache License 2.0; the upstream licence was downloaded to licenses/OpenSSL/LICENSE.txt. Additional build-specific notice coverage was not independently established.
+- SQLite 3.50.4: upstream SQLite is released into the public domain; see https://sqlite.org/copyright.html . Exact binary provenance and build-specific notice coverage were not independently established.
+- libffi-8.dll: libffi uses an MIT-style licence; the ABI name does not establish the upstream version. A libffi notice was identified in the collected Python notices; exact correspondence was not independently established.
+- NumPy's collected notices include OpenBLAS, LAPACK and GCC runtime notices; coverage for every packaged native binary was not independently established.
+- Microsoft Visual C++ Runtime: 12 DLL instances, including renamed copies in numpy.libs and pandas.libs; versions reported as 14.40.33810.0, 14.42.34438.0 and 14.44.35211.0. Eight DLL instances under PySide6/shiboken6 match the downloaded wheels. The developer's signature audit reports valid signatures; signatures and matching hashes do not establish redistribution permission. The CPython Windows CRT conditions were downloaded to licenses/Microsoft/PYTHON_CRT_LICENSE.txt. These conditions do not automatically establish rights for the other packages' DLLs or satisfy any required end-user agreement. Microsoft terms apply to Microsoft code, not to MVL itself. The applicable redistribution permissions for all twelve DLL instances and any required end-user terms have not been independently established. Microsoft redistribution documentation:
   https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 
-Upstream source references (exact corresponding source and availability must be confirmed before release):
+Source code and upstream source references:
 - licenses/Qt/SOURCE_ARCHIVES.txt lists six upstream archives with SHA-256 values checked against the local collection manifest, not independently against publisher hashes. The notice ZIP does not contain these source archives.
-- A separate archive, MVL_1.1_Qt_PySide6_6.12.1_Sources.zip, was prepared locally for proposed release distribution. Reported SHA-256: 79607c8df45eb4d2c8d1f30beafb5ba2162a5a0f854ddfe9163788754481a39c. The aggregate checksum does not independently establish the identity or completeness of its contents. Public availability has not yet been established.
-- MVL: https://github.com/glanzafame/MagmaViscoLab (publish exact release tag v1.1 and build scripts).
+- The archive MVL_1.1_Qt_PySide6_6.12.1_Sources.zip was prepared for distribution as a separate GitHub release asset. Reported SHA-256: 79607c8df45eb4d2c8d1f30beafb5ba2162a5a0f854ddfe9163788754481a39c. The aggregate checksum does not independently establish the identity or completeness of its contents. Release assets and checksums are intended to be made available at https://github.com/glanzafame/MagmaViscoLab/releases . Public availability had not been verified at the time of this document revision.
+- MVL: https://github.com/glanzafame/MagmaViscoLab (release source code and build scripts; the intended release tag is v1.1).
 - Qt 6.12.1: https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/
 - PySide/Shiboken 6.12.1: https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/
 - Qt third-party attributions: https://doc.qt.io/qt-6.12/licenses-used-in-qt.html
 - PyInstaller 6.22.3: https://pypi.org/project/pyinstaller/6.22.3/
 - Upstream Qt for Python build instructions: https://doc.qt.io/qtforpython-6/building_from_source/index.html . Generic instructions do not establish the exact build configuration of the redistributed wheels.
 
-Outstanding release checks:
-1. Establish coverage of applicable notices and complete corresponding sources for the retained Qt/PySide6/Shiboken6 binaries, including any relevant patches and build scripts. Verify the source archive contents and provide public access to the corresponding source. Ensure the applicable GPL/LGPL rights are preserved, including replacement of compatible LGPL shared libraries as applicable.
-2. Confirm applicable Microsoft redistribution rights for the actual DLLs and any required end-user terms. Preserve the GPL rights of MVL users. If permission cannot be established, evaluate an external runtime prerequisite or another authorised distribution arrangement before public release; renamed DLLs require special care.
-3. Confirm version/provenance and notice coverage for libffi, OpenSSL, SQLite, NumPy and other retained native components as applicable.
-4. Verify the MVL release tag, exact source tree, build and installation scripts, and release source access under GPLv3 section 6(d).
-5. Compile and test a local installer candidate without rebuilding the executable; verify installed notices, source instructions, absence of removed components, and behaviour on a clean Windows x64 system.
-6. Finalise this notice and publish only when the outstanding distribution checks have been resolved.
+Scope and limitations of the distribution audit:
+- The developer reported successful installation and functional testing of the Windows candidate on two computers. These tests establish functionality on those systems, not licence compliance.
+- The audit identified the retained Qt/PySide6/Shiboken6 binaries and collected upstream licence texts, attribution notices and source archives. Complete corresponding source, including applicable patches, build configuration and scripts, and coverage of all applicable notices have not been independently established. The applicable GPL/LGPL rights, including replacement of compatible LGPL shared libraries where applicable, must be preserved.
+- Redistribution permission for all Microsoft runtime DLLs and satisfaction of any required end-user terms remain unconfirmed. The terms for Microsoft code do not change the GPL licence of MagmaViscoLab itself.
+- Exact provenance and applicable notice coverage for certain other native components remain unconfirmed as described above.
+- The release tag, exact source tree and public access to the corresponding source and build scripts must be verified for the published binary distribution.
 
-This preliminary notice file must be finalised before public release.
+Third-party components remain subject to their respective licence terms. This notice does not grant additional redistribution permissions or certify that all applicable distribution obligations have been satisfied.
