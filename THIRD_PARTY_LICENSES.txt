@@ -1,0 +1,62 @@
+MagmaViscoLab 1.1 — Windows distribution: third-party licence notices
+PRELIMINARY — UPDATED AFTER BINARY PROVENANCE REVIEW — NOT READY FOR PUBLIC DISTRIBUTION
+
+MagmaViscoLab is licensed under GNU GPL version 3 (see LICENSE). Third-party components retain their own copyrights and licence terms. This inventory is derived from the Windows build audit (Python 3.14.6, PyInstaller 6.22.3). The original collected notice texts are under licenses/. This is not a complete legal compliance determination.
+
+Python runtime: 3.14.6 — Python Software Foundation licence; original notice in licenses/python_runtime_notices/. Source: https://www.python.org/downloads/release/python-3146/
+
+The build environment snapshot (MVL_build_requirements.txt) records 26 installed distributions. It is not a manifest of redistributed files. In particular, Qt PDF and Qt WebEngine packages remain installed in the build environment; this alone does not establish their redistribution. Build-only tools are subject to their own licences; their presence in the build environment does not establish inclusion in the installer.
+
+Python packages observed in the earlier packaged modules or runtime support audit:
+- contourpy 1.4.0: BSD-3-Clause
+- cycler 0.12.1: BSD-3-Clause
+- et_xmlfile 2.0.0: MIT; see original notices
+- fonttools 4.69.1: MIT (see additional notices)
+- kiwisolver 1.5.1: BSD-3-Clause
+- matplotlib 3.11.2: Matplotlib licence; see bundled notices
+- numpy 2.5.5: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+- openpyxl 3.1.5: MIT
+- packaging 26.4: Apache-2.0 OR BSD-2-Clause
+- pandas 3.1.2: BSD-3-Clause
+- pillow 13.0.0: MIT-CMU
+- pyinstaller 6.22.3: GPL with bootloader exception; see COPYING.txt
+- pyinstaller-hooks-contrib 2026.10: See original licence; build/runtime hook material
+- pyparsing 3.3.3: MIT
+- python-dateutil 4.0.0: BSD-3-Clause
+- tzdata 2026.6: Apache-2.0 and time-zone data notices
+
+Qt and Qt for Python:
+- PySide6 / PySide6 Essentials / Addons / Shiboken6 6.12.1 are installed in the build environment. The retained native files under PySide6 and shiboken6 were compared against the downloaded Windows x64 wheels. All 47 DLL/PYD files matched by SHA-256: 42 matched PySide6 Essentials and 5 matched Shiboken6. No retained native file in this comparison was attributed to the Addons wheel. See MVL_Qt_wheel_comparison.csv (internal audit record). This comparison establishes binary identity with the downloaded wheels, not independent publisher authentication, complete package coverage or exact source/build correspondence.
+- Open-source licence options: GPL/LGPL as applicable by module; see https://doc.qt.io/qt-6.12/licensing.html .
+- Qt PDF and Qt Virtual Keyboard were detected in the original bundle. No native file with a Qt PDF or Virtual Keyboard name appears in the final native inventory (REVIEW.txt, 1 December 2026). Confirm the final installed contents and functional behaviour.
+- Qt WebEngine runtime DLLs and process were not observed in the earlier audit. Its installation in the build environment is not evidence of redistribution.
+- The optional software OpenGL renderer opengl32sw.dll was moved outside the distribution tree into a backup. Its absence and functional tests on the developer's computer were reported as confirmed; test the final installed copy on a separate Windows system.
+- Qt GPLv3 and LGPLv3 text copies are under licenses/Qt/. The subsequent upstream notice collection recorded 109 attribution records, 62 referenced notice files, 15 additional recovered files and zero unresolved references. See licenses/Qt/ATTRIBUTIONS.txt and licenses/Qt/UPSTREAM_NOTICES.zip. This establishes reference resolution, not completeness of all applicable notices or licence eligibility.
+
+Other native components:
+- OpenSSL 3.5.7 (libcrypto-3.dll and libssl-3.dll): Apache License 2.0; the upstream licence was downloaded to licenses/OpenSSL/LICENSE.txt. Confirm any additional notices specific to the binaries.
+- SQLite 3.50.4: upstream SQLite is released into the public domain; see https://sqlite.org/copyright.html . Confirm provenance and any build-specific notices.
+- libffi-8.dll: libffi uses an MIT-style licence; the ABI name does not establish the upstream version. A libffi notice was identified in the collected Python notices; verify correspondence.
+- NumPy's collected notices include OpenBLAS, LAPACK and GCC runtime notices; confirm coverage for the actual packaged binaries.
+- Microsoft Visual C++ Runtime: 12 DLL instances, including renamed copies in numpy.libs and pandas.libs; versions reported as 14.40.33810.0, 14.42.34438.0 and 14.44.35211.0. Eight DLL instances under PySide6/shiboken6 match the downloaded wheels. The developer's signature audit reports valid signatures; signatures and matching hashes do not establish redistribution permission. The CPython Windows CRT conditions were downloaded to licenses/Microsoft/PYTHON_CRT_LICENSE.txt. These conditions do not automatically establish rights for the other packages' DLLs or satisfy any required end-user agreement. Microsoft terms apply to Microsoft code, not to MVL itself. Review applicable permissions and terms before public distribution:
+  https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
+
+Upstream source references (exact corresponding source and availability must be confirmed before release):
+- licenses/Qt/SOURCE_ARCHIVES.txt lists six upstream archives with SHA-256 values checked against the local collection manifest, not independently against publisher hashes. The notice ZIP does not contain these source archives.
+- A separate archive, MVL_1.1_Qt_PySide6_6.12.1_Sources.zip, was prepared locally for proposed release distribution. Reported SHA-256: 79607c8df45eb4d2c8d1f30beafb5ba2162a5a0f854ddfe9163788754481a39c. The aggregate checksum does not independently establish the identity or completeness of its contents. Public availability has not yet been established.
+- MVL: https://github.com/glanzafame/MagmaViscoLab (publish exact release tag v1.1 and build scripts).
+- Qt 6.12.1: https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/
+- PySide/Shiboken 6.12.1: https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/
+- Qt third-party attributions: https://doc.qt.io/qt-6.12/licenses-used-in-qt.html
+- PyInstaller 6.22.3: https://pypi.org/project/pyinstaller/6.22.3/
+- Upstream Qt for Python build instructions: https://doc.qt.io/qtforpython-6/building_from_source/index.html . Generic instructions do not establish the exact build configuration of the redistributed wheels.
+
+Outstanding release checks:
+1. Establish coverage of applicable notices and complete corresponding sources for the retained Qt/PySide6/Shiboken6 binaries, including any relevant patches and build scripts. Verify the source archive contents and provide public access to the corresponding source. Ensure the applicable GPL/LGPL rights are preserved, including replacement of compatible LGPL shared libraries as applicable.
+2. Confirm applicable Microsoft redistribution rights for the actual DLLs and any required end-user terms. Preserve the GPL rights of MVL users. If permission cannot be established, evaluate an external runtime prerequisite or another authorised distribution arrangement before public release; renamed DLLs require special care.
+3. Confirm version/provenance and notice coverage for libffi, OpenSSL, SQLite, NumPy and other retained native components as applicable.
+4. Verify the MVL release tag, exact source tree, build and installation scripts, and release source access under GPLv3 section 6(d).
+5. Compile and test a local installer candidate without rebuilding the executable; verify installed notices, source instructions, absence of removed components, and behaviour on a clean Windows x64 system.
+6. Finalise this notice and publish only when the outstanding distribution checks have been resolved.
+
+This preliminary notice file must be finalised before public release.

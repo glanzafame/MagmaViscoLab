@@ -20,8 +20,14 @@ Output: installer/output/MagmaViscoLab_1.1_Setup.exe.
 This draft installer uses a separate per-user installation for version 1.1.
 To upgrade version 1.0 in place, recover its .iss and reuse the original
 AppId, privileges and installation directory before final publication.
-The repository includes GPL version 3 licence text for review against the
-original GitHub licence. Ensure the licence and corresponding source accompany
-the public installer. The existing tested installer was not rebuilt.
+
+MagmaViscoLab is distributed under the GNU General Public License version 3. Third-party licence texts and attribution notices are provided in the licenses/ directory and in THIRD_PARTY_LICENSES.txt.
+
+The Windows installer includes these documents. The version 1.1 installer has been successfully tested on two Windows computers.
+
+The audited distribution excludes unused Qt PDF, Qt Virtual Keyboard and software OpenGL components. When rebuilding the application, repeat the documented pruning and licence verification procedures before generating a new installer.
+
+Corresponding source code and applicable third-party notices must be made available alongside the public binary distribution.
+
 Windows executable and installer must be compiled and tested on Windows.
 No code signing is configured. No source model code has been modified.

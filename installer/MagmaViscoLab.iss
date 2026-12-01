@@ -1,6 +1,7 @@
 ; Provisional independent 1.1 installation. To upgrade 1.0 in place,
 ; reuse its AppId, installation scope and directory before release.
 [Setup]
+LicenseFile=..\LICENSE
 AppId=MagmaViscoLab.Desktop.1.1
 AppName=MagmaViscoLab
 AppVersion=1.1
@@ -28,8 +29,10 @@ VersionInfoProductTextVersion=1.1
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\MagmaViscoLab\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD_PARTY_LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\MagmaViscoLab\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\MagmaViscoLab 1.1"; Filename: "{app}\MagmaViscoLab.exe"; WorkingDir: "{app}"
