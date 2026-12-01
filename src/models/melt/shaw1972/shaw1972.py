@@ -70,7 +70,7 @@ class Shaw1972(BaseViscosityModel):
     # CALCULATE
     # =====================================================
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         temperature_c = self._read_number(
             sample,
@@ -94,7 +94,7 @@ class Shaw1972(BaseViscosityModel):
             "H₂O"
         ]
 
-        if not water_min <= water_wt <= water_max:
+        if not allow_extrapolation and not water_min <= water_wt <= water_max:
             raise ValueError(
                 "Shaw (1972) should not be extrapolated "
                 f"outside approximately {water_min:g}–"

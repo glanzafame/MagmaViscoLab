@@ -1,0 +1,27 @@
+MagmaViscoLab 1.1 - Windows x64 build
+
+Use PowerShell from this folder. Prefer a new virtual environment:
+  python -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements-windows.txt
+  .\.venv\Scripts\python.exe build_windows.py --check
+  .\.venv\Scripts\python.exe build_windows.py
+
+Then run .\dist\MagmaViscoLab\MagmaViscoLab.exe.
+Keep the entire dist/MagmaViscoLab folder together. Verify all 22 models,
+calculation, Excel and CSV, 2D and 3D plots, Compare models and User Guide.
+
+Only after testing, run:
+  .\.venv\Scripts\python.exe build_windows.py --installer
+
+Inno Setup 6.3+ or 7 required. The script searches common install locations;
+use --iscc "C:\path\to\ISCC.exe" to override.
+Output: installer/output/MagmaViscoLab_1.1_Setup.exe.
+
+This draft installer uses a separate per-user installation for version 1.1.
+To upgrade version 1.0 in place, recover its .iss and reuse the original
+AppId, privileges and installation directory before final publication.
+The repository includes GPL version 3 licence text for review against the
+original GitHub licence. Ensure the licence and corresponding source accompany
+the public installer. The existing tested installer was not rebuilt.
+Windows executable and installer must be compiled and tested on Windows.
+No code signing is configured. No source model code has been modified.

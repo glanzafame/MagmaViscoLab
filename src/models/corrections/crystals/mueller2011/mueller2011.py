@@ -37,7 +37,8 @@ class Mueller2011(BaseCrystalCorrection):
     def calculate(
         self,
         crystal_fraction,
-        rp
+        rp,
+        *, allow_extrapolation=False
     ):
 
         try:
@@ -73,7 +74,10 @@ class Mueller2011(BaseCrystalCorrection):
             self.model_parameter_limits["rp"]
         )
 
-        if not rp_min <= rp <= rp_max:
+        if rp <= 0:
+            raise ValueError("Aspect ratio must be positive.")
+
+        if not allow_extrapolation and not rp_min <= rp <= rp_max:
             raise ValueError(
                 "Mueller et al. (2011) is calibrated "
                 "for aspect ratios rₚ between "

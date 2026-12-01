@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "magmaviscolab"
+version = "1.1"
+description = "MagmaViscoLab: silicate melt and multiphase magma viscosity calculations"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Gabriele Lanzafame"}]
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = ["pandas>=2.2.3", "openpyxl>=3.1"]
+
+
+[project.optional-dependencies]
+test = ["pytest", "mpmath", "matplotlib>=3.8"]
+excel = ["openpyxl"]
+plot = ["matplotlib>=3.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["magmaviscolab*"]
+
+[tool.setuptools.package-data]
+magmaviscolab = ["input_template.csv"]

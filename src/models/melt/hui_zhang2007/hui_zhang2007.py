@@ -57,7 +57,7 @@ class HuiZhang2007(BaseViscosityModel):
     # CALCULATE
     # =====================================================
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         temperature = float(sample.temperature)
         water = float(sample.H2O)
@@ -67,7 +67,12 @@ class HuiZhang2007(BaseViscosityModel):
             "Temperature"
         ]
 
-        if temperature < t_min:
+        # Absolute temperature is a mathematical requirement, whereas
+        # 573 K is an extrapolation limit.
+        if not math.isfinite(T) or T <= 0.0:
+            raise ValueError("Temperature must be finite and above 0 K.")
+
+        if not allow_extrapolation and temperature < t_min:
             raise ValueError(
                 "Hui & Zhang (2007) should not be "
                 f"extrapolated below {t_min:g} °C "
@@ -78,7 +83,10 @@ class HuiZhang2007(BaseViscosityModel):
             "H₂O"
         ]
 
-        if not h_min <= water <= h_max:
+        if not math.isfinite(water) or not 0 <= water < 100:
+            raise ValueError("Invalid H₂O content.")
+
+        if not allow_extrapolation and not h_min <= water <= h_max:
             raise ValueError(
                 "Hui & Zhang (2007) is calibrated "
                 f"for {h_min:g}–{h_max:g} wt% H₂O."
@@ -120,10 +128,10 @@ class HuiZhang2007(BaseViscosityModel):
             "log10_eta"
         ]
 
-        if log_eta > eta_max:
+        if not allow_extrapolation and log_eta > eta_max:
             raise ValueError(
                 "Hui & Zhang (2007) should not be "
-                f"extrapolated above log₁₀(η) = {eta_max:g}."
+                f"extrapolated above log₁₀ηₘ (Pa s) = {eta_max:g}."
             )
 
         return {

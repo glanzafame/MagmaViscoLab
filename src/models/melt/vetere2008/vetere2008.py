@@ -69,7 +69,7 @@ class Vetere2008(BaseViscosityModel):
     LOG10_ETA_AT_TG = 12.0
 
     # Constants of the published empirical equation.
-    INTERCEPT = -4.00
+    INTERCEPT = -4.26
     TERM_1_NUMERATOR = 5515.26
     TERM_1_TEMPERATURE = 275.43
     TERM_2_NUMERATOR = 1907.23
@@ -81,7 +81,7 @@ class Vetere2008(BaseViscosityModel):
     # CALCULATE
     # =====================================================
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         temperature_c = self._read_number(
             sample,
@@ -106,7 +106,7 @@ class Vetere2008(BaseViscosityModel):
             "H₂O"
         ]
 
-        if not water_min <= water_wt <= water_max:
+        if not allow_extrapolation and not water_min <= water_wt <= water_max:
             raise ValueError(
                 "Vetere et al. (2008) is calibrated for "
                 f"{water_min:g}–{water_max:g} wt% H₂O. "
@@ -138,7 +138,7 @@ class Vetere2008(BaseViscosityModel):
             )
         )
 
-        if temperature_k <= glass_transition_k:
+        if not allow_extrapolation and temperature_k <= glass_transition_k:
             raise ValueError(
                 "Vetere et al. (2008) should be applied only "
                 "above the glass-transition temperature. "
@@ -163,11 +163,11 @@ class Vetere2008(BaseViscosityModel):
             "log10_eta"
         ]
 
-        if not eta_min <= log_eta <= eta_max:
+        if not allow_extrapolation and not eta_min <= log_eta <= eta_max:
             raise ValueError(
                 "Vetere et al. (2008) prediction is outside "
                 "the experimental viscosity range "
-                f"log₁₀(η / Pa s) = {eta_min:g}–{eta_max:g}. "
+                f"log₁₀ηₘ (Pa s) = {eta_min:g}–{eta_max:g}. "
                 f"The calculated value is {log_eta:.4g}."
             )
 

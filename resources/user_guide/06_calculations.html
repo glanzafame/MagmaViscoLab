@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/></head><body>
+<h1>Calculations</h1>
+<h2 id="single">Single sample</h2>
+<p>Select a sample, review the input data, choose one melt model, one crystal correction and one vesicle correction, then click <b>Calculate</b>. Results are updated for the active sample only.</p>
+<h2 id="batch">Multiple samples</h2>
+<p>Click <b>Calculate all samples</b> to apply the current model configuration to the entire imported dataset. The summary reports successful calculations, warnings and errors. Completed results remain available even if the run is interrupted.</p>
+<h2 id="normalization">Normalization</h2>
+<p style="background-color:#edf4f7; padding:8px; color:#073c56; font-size:12pt">w<sub>i, norm</sub> = 100\,w<sub>i</sub>/\Sigma w<sub>i</sub></p>
+<p>Normalize rescales the current composition, including H<sub>2</sub>O. Use it only when this is appropriate for the analytical basis of the dataset.</p>
+<h2 id="results">Results and combination rules</h2>
+<table><tr><th>Quantity</th><th>Definition</th></tr>
+<tr><td>Melt viscosity, η<sub>m</sub></td><td>Obtained directly from the selected melt model.</td></tr>
+<tr><td>Crystal-bearing viscosity, η<sub>mc</sub></td><td>η<sub>mc</sub> = η<sub>m</sub> × η<sub>r,c</sub></td></tr>
+<tr><td>Vesicle-bearing viscosity, η<sub>mb</sub></td><td>η<sub>mb</sub> = η<sub>m</sub> × η<sub>r,b</sub></td></tr>
+<tr><td>Effective three-phase viscosity, η<sub>eff</sub></td><td>η<sub>eff</sub> = η<sub>m</sub> × η<sub>r,c</sub> × η<sub>r,b</sub></td></tr></table>
+<p>MVL reports log<sub>10</sub>η<sub>m</sub>, log<sub>10</sub>η<sub>mc</sub>, log<sub>10</sub>η<sub>mb</sub> and log<sub>10</sub>η<sub>eff</sub>, together with the dimensionless correction factors η<sub>r,c</sub> and η<sub>r,b</sub>.</p>
+</body></html>

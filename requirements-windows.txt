@@ -1,0 +1,6 @@
+PySide6
+numpy
+pandas
+matplotlib
+openpyxl
+PyInstaller>=6.16,<7

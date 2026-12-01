@@ -36,7 +36,7 @@ class Dominijanni2026(BaseViscosityModel):
     # CALCULATE
     # =====================================================
 
-    def calculate(self, sample):
+    def calculate(self, sample, *, allow_extrapolation=False):
 
         T = float(sample.temperature) + 273.15
         water = float(sample.H2O)
@@ -50,7 +50,10 @@ class Dominijanni2026(BaseViscosityModel):
             "H₂O"
         ]
 
-        if not minimum <= water <= maximum:
+        if not math.isfinite(water) or not 0 <= water < 100:
+            raise ValueError("Invalid H₂O content.")
+
+        if not allow_extrapolation and not minimum <= water <= maximum:
             raise ValueError(
                 "Dominijanni et al. (2026) is calibrated "
                 f"for {minimum:g}–{maximum:g} wt% H₂O."

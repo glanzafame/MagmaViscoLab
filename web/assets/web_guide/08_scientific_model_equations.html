@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/></head><body>
+<h1>Viscosity models</h1>
+<p>MVL v1.1 includes 22 published rheological equations: 10 melt models, 8 crystal corrections and 4 vesicle corrections. Temperatures in the equations are in K unless otherwise stated. Concentrations, fractions and coefficients follow the notation of the original publications. Calibration domains and model constraints below follow Tables 1–3 of the manuscript. Calibration domains describe the conditions covered by the calibration datasets; model constraints describe mathematical or mandatory physical restrictions. The actual checks implemented in MVL may differ from the reported ranges (see Chapter 5).</p>
+<h2 id="melt-models">Melt models</h2>
+<p>These models return melt viscosity, η<sub>m</sub>.</p>
+<h3>Shaw (1972)</h3>
+<p><b>Eq. 3</b> Historical model for anhydrous and hydrous natural basaltic to rhyolitic silicate melts. <b>Calibration domain:</b> 0–12 wt% H<sub>2</sub>O; 40–80 mol% SiO<sub>2</sub>.</p>
+<p class="equation"><img alt="Shaw equation" height="43" src="images/eq_01_01.png" width="306"/></p><p class="model-note"><b>Symbols:</b> η<sub>p</sub> = viscosity in poise; <i>s</i> = composition-dependent mean slope of the Arrhenius viscosity curve, calculated from oxide composition; <i>T</i> in K.</p>
+<hr width="100%"/><h3>Hui &amp; Zhang (2007)</h3>
+<p><b>Eq. 4</b> General model for anhydrous and hydrous silicate melts. <b>Calibration domain:</b> 0–12.3 wt% H<sub>2</sub>O.</p>
+<p class="equation"><img alt="Hui and Zhang equation" height="42" src="images/eq_02_01.png" width="318"/></p><p class="model-note"><b>Symbols:</b> <i>A</i>, <i>B</i>, <i>C</i>, <i>D</i> = composition-dependent coefficients from Eq. 12; <i>T</i> in K.</p>
+<hr width="100%"/><h3>Giordano et al. (2008)</h3>
+<p><b>Eq. 1</b> Broad model for anhydrous and hydrous natural basaltic to rhyolitic silicate melts. <b>Calibration domain:</b> 0–8 wt% H<sub>2</sub>O; 245–1705 °C.</p>
+<p class="equation"><img alt="Giordano equation" height="42" src="images/eq_03_01.png" width="245"/></p><p class="model-note"><b>Symbols:</b> <i>B</i>, <i>C</i> = composition-dependent parameters from Eqs. 2–3; <i>T</i> in K.</p>
+<hr width="100%"/><h3>Vetere et al. (2008)</h3>
+<p><b>Eq. 4</b> Anhydrous and hydrous, iron-bearing andesitic melts, calibrated on the Unzen andesite. <b>Calibration domain:</b> 0–6.2 wt% H<sub>2</sub>O; Fe<sup>2+</sup>/Fe<sub>tot</sub> &gt; 0.3. <b>Model constraints:</b> <i>T</i> &gt; 353.09 °C.</p>
+<p class="equation"><img alt="Vetere equation" height="45" src="images/eq_04_01.png" width="670"/></p><p class="model-note"><b>Symbols:</b> <i>R</i> = Fe<sup>2+</sup>/Fe<sub>tot</sub>; <i>w</i> = H<sub>2</sub>O in wt%; <i>T</i> in K.</p>
+<hr width="100%"/><h3>Di Genova et al. (2023)</h3>
+<p><b>Eq. 1</b> Anhydrous and hydrous peridotite melts. <b>Calibration domain:</b> 0–12 mol% H<sub>2</sub>O.</p>
+<p class="equation"><img alt="Di Genova MYEGA equation" height="49" src="images/eq_05_01.png" width="546"/></p>
+<p class="equation"><img alt="Di Genova fragility equation" height="34" src="images/eq_05_02.png" width="286"/></p><p class="model-note"><b>Symbols:</b> <i>X</i><sub>H₂O</sub> = dissolved water in mol%; <i>T</i><sub>g</sub> = glass transition temperature from the Schneider relation (Eqs. 11–12); <i>m</i> = fragility; <i>T</i> and <i>T</i><sub>g</sub> in K.</p>
+<hr width="100%"/><h3>Valdivia et al. (2023)</h3>
+<p><b>Eq. 5</b> Composition-specific model for nanolite-free anhydrous and hydrous Stromboli basalt. Intended for the investigated Stromboli composition. <b>Calibration domain:</b> 0–10 wt% H<sub>2</sub>O.</p>
+<p class="equation"><img alt="Valdivia 2023 MYEGA equation" height="49" src="images/eq_06_01.png" width="546"/></p>
+<p class="equation"><img alt="Valdivia 2023 fragility equation" height="31" src="images/eq_06_02.png" width="102"/></p><p class="model-note"><b>Symbols:</b> <i>T</i><sub>g</sub> = glass transition temperature from the Schneider relation (Eqs. 8–9); <i>m</i> = fragility (40.7); <i>T</i> and <i>T</i><sub>g</sub> in K.</p>
+<hr width="100%"/><h3>Fanesi et al. (2025)</h3>
+<p><b>Eq. 8</b> Anhydrous and hydrous tephriphonolitic melts, calibrated on Pozzolane Nere from Colli Albani. <b>Calibration domain:</b> 0–5 wt% H<sub>2</sub>O.</p>
+<p class="equation"><img alt="Fanesi MYEGA equation" height="49" src="images/eq_07_01.png" width="546"/></p>
+<p class="equation"><img alt="Fanesi fragility equation" height="34" src="images/eq_07_02.png" width="314"/></p>
+<p class="equation"><img alt="Fanesi water conversion equation" height="38" src="images/eq_07_03.png" width="439"/></p><p class="model-note"><b>Symbols:</b> <i>w</i> = H<sub>2</sub>O in wt%; <i>X</i><sub>H₂O</sub> = H<sub>2</sub>O in mol%; <i>T</i><sub>g</sub> = glass transition temperature from the Schneider relation (Eqs. 10–11); <i>m</i> = fragility; <i>T</i> and <i>T</i><sub>g</sub> in K.</p>
+<hr width="100%"/><h3>Valdivia et al. (2025)</h3>
+<p><b>Eq. 5</b> Anhydrous andesitic melts along the AND0–AND100 transition-metal series derived from Sakurajima andesite.</p>
+<p class="equation"><img alt="Valdivia 2025 MYEGA equation" height="49" src="images/eq_08_01.png" width="546"/></p>
+<p class="equation"><img alt="Valdivia 2025 Tg equation" height="39" src="images/eq_08_02.png" width="480"/></p>
+<p class="equation"><img alt="m=31.8-0.013TM" height="28" src="images/eq_08_03.png" width="238"/></p><p class="model-note"><b>Symbols:</b> <i>TM</i> = transition-metal coordinate along the AND0–AND100 series; <i>m</i> = fragility. <i>T</i> and <i>T</i><sub>g</sub> in K in the viscosity equation; the auxiliary relation gives <i>T</i><sub>g</sub> in °C.</p>
+<hr width="100%"/><h3>Dominijanni et al. (2026)</h3>
+<p><b>Eq. 6</b> Anhydrous and hydrous phonotephritic melts calibrated on the Somma-Vesuvius 472 CE Pollena eruption. <b>Calibration domain:</b> 0–5.18 wt% H<sub>2</sub>O.</p>
+<p class="equation"><img alt="Dominijanni MYEGA equation" height="49" src="images/eq_09_01.png" width="546"/></p>
+<p class="equation"><img alt="Dominijanni fragility equation" height="34" src="images/eq_09_02.png" width="286"/></p>
+<p class="equation"><img alt="Dominijanni water conversion equation" height="38" src="images/eq_09_03.png" width="337"/></p><p class="model-note"><b>Symbols:</b> <i>w</i> = H<sub>2</sub>O in wt%; <i>X</i><sub>H₂O</sub> = H<sub>2</sub>O in mol%; <i>T</i><sub>g</sub> = glass transition temperature from the Schneider relation (Eq. 8); <i>m</i> = fragility; <i>T</i> and <i>T</i><sub>g</sub> in K.</p>
+<hr width="100%"/><h3>Stopponi et al. (2026)</h3>
+<p><b>Eq. 4</b> Anhydrous metaluminous to peralkaline haplogranitic melts, especially Na<sub>2</sub>O-enriched rhyolitic melts. <b>Calibration domain:</b> excess-alkali range −0.15 to 17.93 mol%.</p>
+<p class="equation"><img alt="Stopponi MYEGA equation" height="48" src="images/eq_10_01.png" width="528"/></p>
+<p class="equation"><img alt="Stopponi A equation" height="32" src="images/eq_10_02.png" width="272"/></p>
+<p class="equation"><img alt="Stopponi Tg equation" height="39" src="images/eq_10_03.png" width="227"/></p>
+<p class="equation"><img alt="Stopponi fragility equation" height="31" src="images/eq_10_04.png" width="190"/></p>
+<p class="equation"><img alt="Stopponi excess alkali equation" height="31" src="images/eq_10_05.png" width="297"/></p><p class="model-note"><b>Symbols:</b> <i>x</i> = excess alkalis in mol%; <i>A</i> = high-temperature logarithmic viscosity limit; <i>m</i> = fragility; <i>T</i> and <i>T</i><sub>g</sub> in K; anhydrous model.</p>
+<h2 id="crystal-correction">Crystal correction</h2>
+<p>These models return the relative crystal correction, η<sub>r,c</sub>.</p>
+<h3>Roscoe (1952)</h3>
+<p><b>Eq. 3</b> Non-Newtonian particle-bearing suspensions. <b>Model constraints:</b> Φ<sub>c</sub> &lt; 74.07 vol%.</p>
+<p class="equation"><img alt="Roscoe equation" height="38" src="images/eq_11_01.png" width="244"/></p><p class="model-note"><b>Symbols:</b> φ<sub>c</sub> = crystal volume fraction.</p>
+<hr width="100%"/><h3>Krieger &amp; Dougherty (1959)</h3>
+<p><b>Eq. 27</b> Non-Newtonian particle-bearing suspensions. <b>Model constraints:</b> Φ<sub>c</sub> &lt; 60 vol% (default packing fraction).</p>
+<p class="equation"><img alt="\eta_{r,c}=\left(1-\frac{v}{p}\right)^{-\eta p}" height="39" src="images/eq_12_01.png" width="181"/></p><p class="model-note"><b>Symbols:</b> <i>v</i> = Φ<sub>c</sub> (crystal volume fraction); <i>p</i> = Φ<sub>m</sub> (maximum packing fraction); η = intrinsic viscosity.</p>
+<hr width="100%"/><h3>Caricchi et al. (2007)</h3>
+<p><b>Eq. 3</b> Non-Newtonian particle-bearing suspensions. <b>Calibration domain:</b> Φ<sub>c</sub> &lt; 80 vol%; strain rate 10<sup>−7</sup>–0.316 s<sup>−1</sup>.</p>
+<p class="equation"><img alt="\eta_{r,c}=\frac{1+\varphi^\delta}{\left[1-\alpha\,\mathrm{erf}\!\left(\frac{\sqrt{\pi}}{2\alpha}\varphi(1+\varphi^\gamma)\right)\right]^{2.5\phi_{\max}}}" height="71" src="images/eq_13_01.png" width="322"/></p>
+<p class="equation"><img alt="Caricchi phi equation" height="52" src="images/eq_13_02.png" width="74"/></p><p class="model-note"><b>Symbols:</b> φ<sub>max</sub> = maximum packing fraction; φ<sub>m</sub> = φ<sub>max</sub>; ϕ = normalized crystal fraction; α = parameter controlling the transition function; δ = exponent controlling the viscosity increase at high crystal fractions; γ = exponent controlling transition sharpness. In MVL, φ<sub>max</sub>, δ, α and γ are calculated from strain rate (Eqs. 6–9, respectively); the coefficient 2.5 is fixed.</p>
+<hr width="100%"/><h3>Costa et al. (2009)</h3>
+<p><b>Eqs. 1–2</b> Non-Newtonian particle-bearing suspensions. <b>Calibration domain:</b> Φ<sub>c</sub> &lt; 80 vol%.</p>
+<p class="equation"><img alt="\eta_{r,c}=\frac{1+\varphi^\delta}{\left[1-(1-\xi)\,\mathrm{erf}\!\left(\frac{\sqrt{\pi}}{2(1-\xi)}\varphi(1+\varphi^\gamma)\right)\right]^{B\phi_*}}" height="74" src="images/eq_14_01.png" width="367"/></p>
+<p class="equation"><img alt="Costa phi equation" height="52" src="images/eq_14_02.png" width="75"/></p><p class="model-note"><b>Symbols:</b> φ<sub>*</sub> = critical solid fraction; ϕ = normalized crystal fraction; ξ = parameter controlling viscosity around the transition; γ = sharpness of the transition; δ = controls the high-solid-fraction viscosity increase. In the supplied MVL code, <i>B</i> = 2.5 and δ = 13 − γ; φ<sub>*</sub>, ξ and γ are adjustable.</p>
+<hr width="100%"/><h3>Vona et al. (2011)</h3>
+<p><b>Eq. 23</b> Calibrated on crystal-bearing basaltic magmas from Stromboli and Etna. <b>Calibration domain:</b> 6 ≤ Φ<sub>c</sub> ≤ 27 vol%; 5.57 ≤ <i>R</i> ≤ 7.25; 0.02–4.26 s<sup>−1</sup> γ̇.</p>
+<p class="equation"><img alt="Vona equation" height="52" src="images/eq_15_01.png" width="304"/></p>
+<p class="equation"><img alt="Vona phi m equation" height="45" src="images/eq_15_02.png" width="175"/></p><p class="model-note"><b>Symbols:</b> <i>R</i> = crystal aspect ratio; γ̇ = strain rate (s<sup>−1</sup>); α = empirical shear-thinning parameter; φ<sub>m</sub> = maximum packing fraction; φ<sub>c</sub> = crystal volume fraction.</p>
+<hr width="100%"/><h3>Mueller et al. (2011)</h3>
+<p><b>Eqs. 3–4</b> Monodisperse suspensions of solid particles. <b>Calibration domain:</b> 0.04 ≤ <i>r</i><sub>p</sub> ≤ 22. <b>Model constraints:</b> Φ<sub>c</sub>/Φ<sub>m</sub> ≤ 0.7.</p>
+<p class="equation"><img alt="\eta_{r,c}\sim K_r=\left(1-\frac{\phi_c}{\phi_m}\right)^{-2}" height="52" src="images/eq_16_01.png" width="245"/></p>
+<p class="equation"><img alt="\phi_m=0.656\exp\!\left[-\frac{(\log_{10}r_p)^2}{2(1.08)^2}\right]" height="59" src="images/eq_16_02.png" width="296"/></p><p class="model-note"><b>Symbols:</b> <i>K</i><sub>r</sub> = relative consistency; <i>r</i><sub>p</sub> = crystal aspect ratio; φ<sub>m</sub> = maximum packing fraction; φ<sub>c</sub> = crystal volume fraction. The relative consistency is used as a proxy for relative viscosity.</p><p class="model-note"><b>Implementation note:</b> MVL uses 2(1.08)<sup>2</sup> in the denominator of the maximum-packing relation, rather than [2(1.08)]<sup>2</sup> as grouped in the supplied manuscript equation.</p>
+<hr width="100%"/><h3>Faroughi &amp; Huber (2015)</h3>
+<p><b>Eq. 49</b> General low-Reynolds-number suspensions of deformable particles. <b>Model constraints:</b> Φ<sub>c</sub> &lt; 63.7 vol%.</p>
+<p class="equation"><img alt="Faroughi Huber equation" height="53" src="images/eq_17_01.png" width="230"/></p><p class="model-note"><b>Symbols:</b> φ<sub>c</sub> = crystal volume fraction; φ<sub>m</sub> = maximum packing fraction.</p>
+<hr width="100%"/><h3>Liu et al. (2017)</h3>
+<p><b>Eq. 6</b> Model for heterogeneous silicate melts over 0 ≤ Φ<sub>c</sub> ≤ 100 vol% (general MVL phase-fraction restrictions still apply).</p>
+<p class="equation"><img alt="Liu equation" height="55" src="images/eq_18_01.png" width="167"/></p><p class="model-note"><b>Symbols:</b> η<sub>r,max</sub> = maximum relative viscosity; <i>k</i> = parameter controlling the critical solid fraction associated with formation of a rigid particle framework; <i>n</i> = parameter controlling the onset and shape of the rheological transition; φ<sub>c</sub> = crystal volume fraction.</p>
+<h2 id="vesicle-correction">Vesicle correction</h2>
+<p>These models return the relative vesicle correction, η<sub>r,b</sub>.</p>
+<h3>Mackenzie (1950)</h3>
+<p><b>Eq. 24</b> Theoretical model describing viscosity reduction with increasing vesicle content. <b>Model constraints:</b> Φ<sub>b</sub> &lt; 60 vol%.</p>
+<p class="equation"><img alt="Mackenzie equation" height="44" src="images/eq_19_01.png" width="154"/></p><p class="model-note"><b>Symbols:</b> φ<sub>b</sub> = vesicle volume fraction.</p>
+<hr width="100%"/><h3>Pal (2003)</h3>
+<p><b>Eq. 21</b> Model for bubble-bearing melts accounting for spherical (low Ca) and deformed (high Ca) bubble regimes. <b>Model constraints:</b> Φ<sub>b</sub> &lt; Φ<sub>m</sub>.</p>
+<p class="equation"><img alt="Pal q equation" height="52" src="images/eq_20_01.png" width="118"/></p>
+<p class="equation"><img alt="Pal low Ca equation" height="38" src="images/eq_20_02.png" width="141"/>   <b>(Low Ca)</b></p>
+<p class="equation"><img alt="Pal high Ca equation" height="42" src="images/eq_20_03.png" width="126"/>   <b>(High Ca)</b></p><p class="model-note"><b>Symbols:</b> φ<sub>mb</sub> = packing volume fraction of undeformed bubbles; φ<sub>b</sub> = vesicle volume fraction; <i>q</i> = auxiliary factor; <i>Ca</i> = capillary number.</p>
+<hr width="100%"/><h3>Mader et al. (2013)</h3>
+<p><b>Eqs. 28–29</b> Model describing the effect of spherical (low Ca) and deformed (high Ca) bubbles on magma viscosity.</p>
+<p class="equation"><img alt="Mader low Ca equation" height="38" src="images/eq_21_01.png" width="182"/>   <b>(Low Ca)</b></p>
+<p class="equation"><img alt="Mader high Ca equation" height="38" src="images/eq_21_02.png" width="186"/>   <b>(High Ca)</b></p><p class="model-note"><b>Symbols:</b> φ<sub>b</sub> = vesicle volume fraction; <i>Ca</i> = capillary number. Low <i>Ca</i> corresponds to spherical bubbles; high <i>Ca</i> to deformed bubbles.</p>
+<hr width="100%"/><h3>Vona et al. (2016)</h3>
+<p><b>Eq. 4</b> Empirical model describing viscosity reduction with increasing vesicle content in bubble-rich magmas. <b>Calibration domain:</b> Φ<sub>b</sub> ≤ 66 vol%.</p>
+<p class="equation"><img alt="Vona 2016 equation" height="43" src="images/eq_22_01.png" width="188"/></p><p class="model-note"><b>Symbols:</b> α and β = empirical fitting parameters; φ<sub>b</sub> = vesicle volume fraction.</p>
+</body></html>

@@ -8,7 +8,9 @@ from html import escape
 from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
-
+from core.version import APP_DISPLAY_NAME
+from data_io.data_writer import (EXPORT_FILTER, export_path, csv_paths,
+                                 write_csv_bundle, write_excel_workbook)
 import numpy as np
 import pandas as pd
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
@@ -20,11 +22,12 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QTextCharFormat, QTextDocumen
 from PySide6.QtWidgets import (
     QAbstractItemView, QAbstractSpinBox, QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox,
     QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
-    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea,
+    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QFrame,
     QSizePolicy, QSpinBox, QSplitter, QStyle, QStyledItemDelegate,
     QStyleOptionComboBox, QTabWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget,
 )
 from core.parameter_limits import PARAMETER_LIMITS
+from core.calibration_validator import WARNING, IGNORE, CalibrationError
 from gui.panels.models_parameters_panel import ModelsParametersPanel
 
 
@@ -312,7 +315,7 @@ class PlotWindow(QMainWindow):
                                "label": str(sample.name)}
             for index, sample in enumerate(self.samples)
         }
-        self.setWindowTitle("MagmaViscoLab – 2D Plot")
+        self.setWindowTitle(f"{APP_DISPLAY_NAME} – 2D Plot")
         self.setWindowIcon(self._mvl_icon())
         self.resize(1500, 920)
         self.setMinimumSize(1120, 740)
@@ -320,6 +323,9 @@ class PlotWindow(QMainWindow):
         self.create_interface()
         self._initializing = False
         self._remember_original_plot()
+        selector = getattr(main_window, "calibration_selector", None)
+        if selector is not None:
+            selector.currentIndexChanged.connect(self._inputs_changed)
 
     # --- Main interface --------------------------------------------
 
@@ -426,6 +432,7 @@ class PlotWindow(QMainWindow):
         self.results_table.setMinimumHeight(105)
         self.results_table.setMaximumHeight(175)
         plot_layout.addWidget(self.results_table)
+        plot_layout.addWidget(self._create_calibration_warning())
         splitter.addWidget(plot_panel)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([445, 1020])
@@ -433,7 +440,7 @@ class PlotWindow(QMainWindow):
         footer = QHBoxLayout()
         self.status_label = self._note("Ready — select samples and calculate.")
         footer.addWidget(self.status_label, 1)
-        self.export_excel_button = self._button("Export Excel", self.export_excel)
+        self.export_excel_button = self._button("Export", self.export_data)
         self.export_plot_button = self._button("Export figure", self.export_plot)
         self.export_excel_button.setEnabled(False)
         self.export_plot_button.setEnabled(False)
@@ -531,6 +538,7 @@ class PlotWindow(QMainWindow):
     # --- Sample and result controls --------------------------------
 
     def _draw_empty_plot(self):
+        self._clear_calibration_warning()
         self.figure.clear()
         self._curve_artists.clear()
         self.ax = self.figure.add_subplot(111)
@@ -997,110 +1005,8 @@ class PlotWindow(QMainWindow):
         return None
 
     def validate_model_parameters(self):
-        """Validate all currently displayed model parameters."""
-        groups = (
-            (
-                "melt",
-                self.models_parameters_panel
-                .melt_parameters,
-            ),
-            (
-                "crystal",
-                self.models_parameters_panel
-                .crystal_parameters,
-            ),
-            (
-                "vesicle",
-                self.models_parameters_panel
-                .vesicle_parameters,
-            ),
-        )
-
-        variable = self.x_selector.currentText()
-
-        for model_type, widgets in groups:
-            model = self.get_selected_model(
-                model_type
-            )
-
-            if model is None:
-                continue
-
-            values = self.read_parameter_widgets(
-                widgets
-            )
-
-            if values is None:
-                QMessageBox.warning(
-                    self,
-                    "Invalid model parameter",
-                    f"{model.name} parameters "
-                    "must be valid values.",
-                )
-                return False
-
-            strain_name = (
-                self.get_strain_rate_parameter_name(
-                    values
-                )
-            )
-
-            for name, (
-                minimum,
-                maximum,
-            ) in getattr(
-                model,
-                "model_parameter_limits",
-                {},
-            ).items():
-                if name not in values:
-                    continue
-
-                if (
-                    model_type == "crystal"
-                    and variable
-                    == "γ̇ (strain rate)"
-                    and name == strain_name
-                ):
-                    continue
-
-                value = values[name]
-
-                if not isinstance(
-                    value,
-                    (int, float),
-                ):
-                    continue
-
-                if (
-                    minimum is not None
-                    and value < minimum
-                ):
-                    QMessageBox.warning(
-                        self,
-                        "Outside model limits",
-                        f"{model.name}\n\n"
-                        f"Parameter: {name}\n"
-                        f"Current value: {value:g}\n"
-                        f"Minimum: {minimum:g}",
-                    )
-                    return False
-
-                if (
-                    maximum is not None
-                    and value > maximum
-                ):
-                    QMessageBox.warning(
-                        self,
-                        "Outside model limits",
-                        f"{model.name}\n\n"
-                        f"Parameter: {name}\n"
-                        f"Current value: {value:g}\n"
-                        f"Maximum: {maximum:g}",
-                    )
-                    return False
-
-        return True
+        # Model-specific limits are enforced by the engine, point by point.
+        return self.models_parameters_panel.get_parameters() is not None
 
     def get_combined_physical_limits(
         self,
@@ -1200,101 +1106,20 @@ class PlotWindow(QMainWindow):
         return " and ".join(parts)
 
     def validate_fixed_physical_parameters(self):
-        """Validate all physical parameters not used as the X axis."""
+        # Only general input bounds belong in the UI. Model calibration is
+        # evaluated for actual sample inputs, not the first sample's display.
         variable = self.x_selector.currentText()
-
-        settings = (
-            self.models_parameters_panel
-            .get_parameters()
-        )
-
-        if settings is None:
-            return False
-
-        groups = (
-            (
-                "melt",
-                settings["melt_parameters"],
-            ),
-            (
-                "crystal",
-                settings["crystal_parameters"],
-            ),
-            (
-                "vesicle",
-                settings["vesicle_parameters"],
-            ),
-        )
-
-        for model_type, parameters in groups:
-            model = self.get_selected_model(
-                model_type
-            )
-
-            if model is None:
+        for parameter, (_, edit) in self.fixed_widgets.items():
+            if parameter == variable or not edit.isEnabled():
                 continue
-
-            limits, dynamic_names = (
-                self.get_combined_physical_limits(
-                    model_type,
-                    parameters,
-                )
-            )
-
-            for parameter, (
-                minimum,
-                maximum,
-            ) in limits.items():
-                if (
-                    parameter == variable
-                    or parameter
-                    not in self.fixed_widgets
-                ):
-                    continue
-
-                try:
-                    value = self._float(
-                        self.fixed_widgets[
-                            parameter
-                        ][1]
-                    )
-                except ValueError:
-                    QMessageBox.warning(
-                        self,
-                        "Invalid fixed parameter",
-                        f"{parameter} must be numerical.",
-                    )
-                    return False
-
-                dynamic = (
-                    parameter in dynamic_names
-                )
-
-                if self.value_within_limit(
-                    value,
-                    minimum,
-                    maximum,
-                    parameter,
-                    dynamic,
-                ):
-                    continue
-
-                text = self._limit_text(
-                    parameter,
-                    minimum,
-                    maximum,
-                    dynamic
-                    or parameter == "Vesicles",
-                )
-
-                QMessageBox.warning(
-                    self,
-                    "Outside model limits",
-                    f"{model.name}\n\n{text}\n"
-                    f"Current fixed value: {value:g}",
-                )
+            try:
+                value = self._float(edit)
+                lo, hi = self._parameter_limit(parameter) or (None, None)
+                if (lo is not None and value < lo) or (hi is not None and value > hi):
+                    raise ValueError(self._limit_text(parameter, lo, hi))
+            except ValueError as error:
+                QMessageBox.warning(self, "Invalid fixed parameter", f"{parameter}: {error}")
                 return False
-
         return True
 
     # --- Model-dependent control visibility ------------------------
@@ -1399,144 +1224,11 @@ class PlotWindow(QMainWindow):
 
         return None
 
-    def validate_variable_model_limits(
-        self,
-        parameter,
-        start,
-        end,
-        settings,
-    ):
-        """Validate the requested X range against every selected model."""
-        if parameter == "γ̇ (strain rate)":
-            model = self.get_selected_model(
-                "crystal"
-            )
-            strain_name = (
-                self.get_strain_rate_parameter_name(
-                    settings[
-                        "crystal_parameters"
-                    ]
-                )
-            )
-
-            if (
-                model is None
-                or strain_name is None
-            ):
-                QMessageBox.warning(
-                    self,
-                    "Parameter unavailable",
-                    "The selected crystal model "
-                    "does not use γ̇ (strain rate).",
-                )
-                return False
-
-            limits = getattr(
-                model,
-                "model_parameter_limits",
-                {},
-            )
-
-            if strain_name not in limits:
-                return True
-
-            minimum, maximum = limits[
-                strain_name
-            ]
-
-            if (
-                minimum is not None
-                and min(start, end) < minimum
-            ):
-                QMessageBox.warning(
-                    self,
-                    "Outside model limits",
-                    f"{model.name} requires "
-                    f"γ̇ ≥ {minimum:g} s⁻¹.",
-                )
-                return False
-
-            if (
-                maximum is not None
-                and max(start, end) > maximum
-            ):
-                QMessageBox.warning(
-                    self,
-                    "Outside model limits",
-                    f"{model.name} requires "
-                    f"γ̇ ≤ {maximum:g} s⁻¹.",
-                )
-                return False
-
-            return True
-
-        groups = (
-            (
-                "melt",
-                settings["melt_parameters"],
-            ),
-            (
-                "crystal",
-                settings["crystal_parameters"],
-            ),
-            (
-                "vesicle",
-                settings["vesicle_parameters"],
-            ),
-        )
-
-        for model_type, parameters in groups:
-            model = self.get_selected_model(
-                model_type
-            )
-
-            if model is None:
-                continue
-
-            limits, dynamic_names = (
-                self.get_combined_physical_limits(
-                    model_type,
-                    parameters,
-                )
-            )
-
-            if parameter not in limits:
-                continue
-
-            minimum, maximum = limits[
-                parameter
-            ]
-            dynamic = (
-                parameter in dynamic_names
-            )
-
-            if all(
-                self.value_within_limit(
-                    value,
-                    minimum,
-                    maximum,
-                    parameter,
-                    dynamic,
-                )
-                for value in (start, end)
-            ):
-                continue
-
-            text = self._limit_text(
-                parameter,
-                minimum,
-                maximum,
-                dynamic
-                or parameter == "Vesicles",
-            )
-
-            QMessageBox.warning(
-                self,
-                "Outside model limits",
-                f"{model.name}\n\n{text}",
-            )
+    def validate_variable_model_limits(self, parameter, start, end, settings):
+        # Do not reject a whole sweep on the basis of a model calibration limit.
+        if parameter == "γ̇ (strain rate)" and self.get_strain_rate_parameter_name(settings["crystal_parameters"]) is None:
+            QMessageBox.warning(self, "Parameter unavailable", "The selected crystal model does not use strain rate.")
             return False
-
         return True
 
     def get_range_values(self):
@@ -1605,166 +1297,100 @@ class PlotWindow(QMainWindow):
                 ][name] = value
 
     def calculate_plot(self):
-        """Calculate complete viscosity curves for selected samples."""
         selected = self.get_selected_samples()
-
         if not selected:
-            QMessageBox.warning(
-                self,
-                "No samples",
-                "Select at least one sample.",
-            )
+            QMessageBox.warning(self, "No samples", "Select at least one sample.")
             return
-
         if self.viscosity_engine is None:
-            QMessageBox.critical(
-                self,
-                "Calculation error",
-                "ViscosityEngine is not available.",
-            )
+            QMessageBox.critical(self, "Calculation error", "ViscosityEngine is not available.")
             return
-
         if self.fixed_parameters_dirty:
-            QMessageBox.warning(
-                self,
-                "Fixed parameters not applied",
-                "Fixed parameters have been modified "
-                "but not applied.\n\n"
-                "Click 'Apply fixed values to selected "
-                "samples' before calculating.",
-            )
+            QMessageBox.warning(self, "Fixed parameters not applied",
+                                "Click 'Apply fixed values to selected samples' before calculating.")
             return
-
-        if (
-            not self.validate_model_parameters()
-            or not self.validate_fixed_physical_parameters()
-        ):
-            return
-
-        values = self.get_range_values()
-
-        if values is None:
-            return
-
-        settings = (
-            self.models_parameters_panel
-            .get_parameters()
-        )
-
+        settings = self.models_parameters_panel.get_parameters()
         if settings is None:
             return
-
+        settings = deepcopy(settings)
+        settings["calibration_policy"] = getattr(self.viscosity_engine, "calibration_policy", WARNING)
+        values = self.get_range_values()
+        if values is None:
+            return
         parameter = self.x_selector.currentText()
-        results = {}
-        resolved_samples = {}
-        errors = []
-
-        for base_sample in selected:
-            model_sample = (
-                self.apply_fixed_melt_parameters_to_sample(
-                    deepcopy(base_sample)
-                )
-            )
-
-            resolved_samples[
-                base_sample.name
-            ] = deepcopy(model_sample)
-
-            sample_results = []
-
-            for value in values:
-                sample = deepcopy(model_sample)
-                point_settings = deepcopy(settings)
-
-                self.apply_variable_parameter(
-                    sample,
-                    point_settings,
-                    parameter,
-                    value,
-                )
-
-                try:
-                    result = (
-                        self.viscosity_engine
-                        .calculate(
-                            sample=sample,
-
-                            melt_model=point_settings[
-                                "melt_model"
-                            ],
-
-                            melt_parameters=point_settings[
-                                "melt_parameters"
-                            ],
-
-                            crystal_model=point_settings[
-                                "crystal_model"
-                            ],
-
-                            crystal_parameters=point_settings[
-                                "crystal_parameters"
-                            ],
-
-                            vesicle_model=point_settings[
-                                "vesicle_model"
-                            ],
-
-                            vesicle_parameters=point_settings[
-                                "vesicle_parameters"
-                            ],
-                        )
-                    )
-
-                except Exception as error:
-                    errors.append(
-                        (
-                            base_sample.name,
-                            value,
-                            str(error),
-                        )
-                    )
-                    result = self._empty_result()
-
-                sample_results.append(result)
-
-            results[
-                base_sample.name
-            ] = sample_results
-
-        self.last_plot_errors = errors
-        self._error_messages = {(name, value): message for name, value, message in errors}
-        self._inputs_dirty = False
-        self.status_label.setText(f"Completed · {len(results)} samples · {len(values)} X points · {len(errors)} errors.")
+        resolved_samples = {sample.name: self.apply_fixed_melt_parameters_to_sample(deepcopy(sample))
+                            for sample in selected}
+        results = {name: [self._evaluate_point(sample, settings, parameter, value) for value in values]
+                   for name, sample in resolved_samples.items()}
         self.last_plot_values = values
         self.last_plot_results = results
         self.last_plot_parameter = parameter
-        self.last_plot_settings = deepcopy(
-            settings
-        )
+        self.last_plot_settings = deepcopy(settings)
         self.last_plot_samples = resolved_samples
         self.last_plot_step = self._float(self.step_edit)
+        self._inputs_dirty = False
         self._point_cache_x, self._point_cache = None, {}
         self._configure_point_selector(reset=True)
-
-        self.plot_results(
-            values,
-            results,
-            parameter,
-        )
+        self.plot_results(values, results, parameter)
         self._remember_original_plot()
 
-        if errors:
-            first = errors[0]
+    @staticmethod
+    def _output_error(result, key):
+        return result.get("output_errors", {}).get(key, "")
 
-            QMessageBox.warning(
-                self,
-                "Some points could not be calculated",
-                f"{len(errors)} point(s) returned "
-                "no result and are not shown."
-                f"\n\nFirst error: {first[0]}, "
-                f"{parameter} = {first[1]:g}"
-                f"\n{first[2]}",
-            )
+    @staticmethod
+    def _output_calibration(result, key):
+        return result.get("output_calibration", {}).get(key, {})
+
+    def _evaluate_point(self, source_sample, base_settings, parameter, value):
+        sample = deepcopy(source_sample)
+        settings = deepcopy(base_settings)
+        result = self._empty_result()
+        result.update(output_errors={}, output_calibration={})
+        policy = settings.get("calibration_policy", WARNING)
+        # Resolve the sweep using the saved crystal model, also for off-grid queries.
+        if parameter in self.SAMPLE_ATTRIBUTES:
+            setattr(sample, self.SAMPLE_ATTRIBUTES[parameter], value)
+        elif parameter == "γ̇ (strain rate)":
+            params = settings["crystal_parameters"]
+            model = self.viscosity_engine.crystal_manager.get_model(settings["crystal_model"])
+            label = str(getattr(model, "parameters", {}).get("gamma", {}).get("label", "")).lower()
+            name = "strain_rate" if "strain_rate" in params else (
+                "gamma" if "gamma" in params and any(t in label for t in ("strain", "γ̇", "s⁻¹", "s^-1")) else None)
+            if name is None:
+                result["output_errors"] = dict.fromkeys(self.RESULT_KEYS, "The selected crystal model does not use strain rate.")
+                return result
+            params[name] = value
+        phase_fields = {"melt": ("Temperature", "H₂O"), "crystal": ("Crystals",), "vesicle": ("Vesicles",)}
+        for key in self.RESULT_KEYS:
+            phases = self.viscosity_engine.OUTPUT_PHASES[key]
+            try:
+                for phase in phases:
+                    for field in phase_fields[phase]:
+                        number = float(getattr(sample, self.SAMPLE_ATTRIBUTES[field]))
+                        lo, hi = self._parameter_limit(field) or (None, None)
+                        if not math.isfinite(number) or (lo is not None and number < lo) or (hi is not None and number > hi):
+                            raise ValueError(f"Invalid {field}: {number:g}.")
+                answer = self.viscosity_engine.calculate_outputs(deepcopy(sample), deepcopy(settings), outputs=(key,))
+                result[key] = float(answer[key])
+                if not math.isfinite(result[key]):
+                    raise ValueError("Non-finite viscosity result.")
+                result["output_calibration"][key] = answer.get("calibration") or {}
+            except Exception as error:
+                result[key] = np.nan
+                result["output_errors"][key] = str(error) or type(error).__name__
+                blocked = isinstance(error, CalibrationError)
+                result["output_calibration"][key] = {
+                    "policy": policy, "status": "blocked_calibration" if blocked else "error",
+                    "warnings": [str(error)] if blocked else [],
+                }
+        return result
+
+    def _refresh_point_errors(self, key):
+        self.last_plot_errors = [(name, x, message)
+             for name, points in self.last_plot_results.items()
+             for x, result in zip(self.last_plot_values, points)
+             if (message := self._output_error(result, key))]
+        self._error_messages = {(name, x): message for name, x, message in self.last_plot_errors}
 
     # --- Plot rendering --------------------------------------------
 
@@ -1796,6 +1422,8 @@ class PlotWindow(QMainWindow):
         self.ax.set_label(info["title"])
         x = np.asarray(values, dtype=float)
         all_y = []
+        key = info["key"]
+        self._refresh_point_errors(key)
         for name, sample_results in results.items():
             y = np.asarray([self._result_value(result, info) for result in sample_results], dtype=float)
             valid = np.isfinite(x) & np.isfinite(y)
@@ -1806,6 +1434,7 @@ class PlotWindow(QMainWindow):
             line, = self.ax.plot(x, y, **self._sample_styles[str(name)])
             line.set_gid(str(name))
             self._curve_artists[str(name)] = line
+        self._update_calibration_warning(results, values, key)
         self.ax.set_xlabel(self.X_LABELS.get(parameter, parameter), fontsize=11)
         self.ax.set_ylabel(info["plot"], fontsize=11)
         self._set_axis_limits(self.ax, list(values), all_y)
@@ -1817,7 +1446,9 @@ class PlotWindow(QMainWindow):
         self._apply_axis_options()
         self.plot_title.setText(info["title"])
         subtitle = f"{len(results)} samples · {len(values)} X points · use Style… or Edit axes in the toolbar to customize."
+        self.status_label.setText(f"Completed · {len(results)} samples · {len(values)} X points · {len(self.last_plot_errors)} errors.")
         if self._inputs_dirty:
+            self.status_label.setText("Settings changed — calculate again.")
             subtitle = "Previous calculation · settings have changed. " + subtitle
         self.plot_subtitle.setText(subtitle)
         self._configure_point_selector()
@@ -1828,6 +1459,104 @@ class PlotWindow(QMainWindow):
         self.toolbar.update()
         self._update_point_table()
         self.canvas.draw_idle()
+
+    def _create_calibration_warning(self):
+        """Use the same orange warning style as the main results panel."""
+        box = QFrame()
+        box.setObjectName("calibrationWarning")
+        box.setStyleSheet("""
+            QFrame#calibrationWarning {
+                background-color: #fff4e5;
+                border: 1px solid #e6c28a;
+                border-radius: 6px;
+            }
+            QFrame#calibrationWarning QLabel {
+                background: transparent; border: none; color: #925500;
+            }
+        """)
+        layout = QHBoxLayout(box)
+        layout.setContentsMargins(10, 7, 10, 7)
+        icon = QLabel("⚠")
+        icon.setStyleSheet("font-size:18pt; color:#a86a15;")
+        icon.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        layout.addWidget(icon)
+        content = QVBoxLayout()
+        content.setSpacing(3)
+        self.calibration_status_label = QLabel("Outside checked calibration limits")
+        self.calibration_status_label.setStyleSheet("font-size:10pt; font-weight:bold;")
+        self.calibration_details_label = QLabel()
+        self.calibration_details_label.setTextFormat(Qt.PlainText)
+        self.calibration_details_label.setWordWrap(True)
+        self.calibration_details_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.calibration_details_label.setStyleSheet("font-size:9pt;")
+        content.addWidget(self.calibration_status_label)
+        content.addWidget(self.calibration_details_label)
+        layout.addLayout(content, 1)
+        self.calibration_box = box
+        self._calibration_warning_details = []
+        self.calibration_details_button = self._button("Details…", self._show_calibration_details, "smallButton")
+        layout.addWidget(self.calibration_details_button, 0, Qt.AlignTop)
+        box.hide()
+        return box
+
+    def _clear_calibration_warning(self):
+        self._calibration_warning_details = []
+        self.calibration_details_label.clear()
+        self.calibration_box.hide()
+
+    def _update_calibration_warning(self, results, values, key):
+        self._clear_calibration_warning()
+        if self._inputs_dirty or (self.last_plot_settings or {}).get("calibration_policy") != WARNING:
+            return
+        details, sample_counts = [], []
+        for name, points in results.items():
+            count = 0
+            for x, result in zip(values, points):
+                cal = self._output_calibration(result, key)
+                if cal.get("status") != "outside_calibration" or cal.get("policy") == IGNORE:
+                    continue
+                count += 1
+                message = "\n".join(map(str, cal.get("warnings") or [])) or "Outside checked calibration limits."
+                details.append((str(name), x, message))
+            if count:
+                sample_counts.append((str(name), count))
+        if not details:
+            return
+        self._calibration_warning_details = details
+        preview = "; ".join(f"{name}: {count}" for name, count in sample_counts[:5])
+        if len(sample_counts) > 5:
+            preview += f"; … (+{len(sample_counts) - 5} samples)"
+        self.calibration_details_label.setText(
+            f"{len(details)} calculated point(s) in {len(sample_counts)} sample(s).\n"
+            f"Affected samples: {preview}\nFirst warning: {details[0][2]}"
+        )
+        self.calibration_box.show()
+
+    def _show_calibration_details(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Calibration warnings")
+        dialog.resize(900, 500)
+        layout = QVBoxLayout(dialog)
+        details = self._calibration_warning_details
+        layout.addWidget(self._note(f"{len(details)} outside checked limits. Showing up to 2,000 points; Export includes all warnings."))
+        table = QTableWidget(min(2000, len(details)), 3)
+        table.setHorizontalHeaderLabels(("Sample", self.EXPORT_AXIS_LABELS.get(self.last_plot_parameter, "X"), "Warning"))
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        table.verticalHeader().hide()
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        for row, (name, x, warning) in enumerate(details[:2000]):
+            for column, text in enumerate((name, f"{x:.12g}", warning)):
+                item = QTableWidgetItem(text)
+                item.setToolTip(text)
+                table.setItem(row, column, item)
+        table.resizeRowsToContents()
+        layout.addWidget(table)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.exec()
+        dialog.deleteLater()
 
     @staticmethod
     def _set_axis_limits(ax, x, y):
@@ -1855,349 +1584,119 @@ class PlotWindow(QMainWindow):
 
     # --- Excel export ----------------------------------------------
 
-    def export_excel(self):
-        """Export the latest 2D calculation using the standard MVL workbook layout."""
+    def export_data(self):
+        """Export the saved calculation in Excel or CSV format."""
         if self._inputs_dirty:
-            QMessageBox.warning(
-                self,
-                "Settings changed",
-                "Calculate the current settings before exporting.",
-            )
+            QMessageBox.warning(self, "Settings changed",
+                                "Calculate the current settings before exporting.")
             return
-
-        if (
-            self.last_plot_results is None
-            or self.last_plot_values is None
-        ):
-            QMessageBox.warning(
-                self,
-                "No data",
-                "Calculate a plot before exporting.",
-            )
+        if self.last_plot_results is None or self.last_plot_values is None:
+            QMessageBox.warning(self, "No data", "Calculate a plot before exporting.")
             return
-
-        filename, _ = QFileDialog.getSaveFileName(
-            self,
-            "Save plot data",
-            "MVL_2D_plot.xlsx",
-            "Excel Files (*.xlsx)",
-        )
-
+        filename, selected_filter = QFileDialog.getSaveFileName(
+            self, "Export data", "MVL_2D_plot.xlsx", EXPORT_FILTER)
         if not filename:
             return
-
-        if not filename.lower().endswith(".xlsx"):
-            filename += ".xlsx"
-
+        path = export_path(filename, selected_filter)
+        targets = csv_paths(path) if path.suffix.lower() == ".csv" else (path,)
+        existing = [str(item) for item in targets if item.exists()]
+        if existing and QMessageBox.question(
+                self, "Confirm overwrite", "Replace existing file(s)?\n\n" + "\n".join(existing),
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
         try:
-            self._write_excel(filename)
-
-            QMessageBox.information(
-                self,
-                "Export completed",
-                (
-                    f"Saved {len(self.last_plot_results)} "
-                    "sample sheet(s), all four viscosities, "
-                    "ηr,c, ηr,b and calculation settings."
-                    f"\n\n{filename}"
-                ),
-            )
-
+            paths = (self._write_csv(path) if path.suffix.lower() == ".csv"
+                     else self._write_excel(path))
+            QMessageBox.information(self, "Export completed",
+                                    "Saved plot data:\n\n" + "\n".join(map(str, paths)))
         except Exception as error:
-            QMessageBox.critical(
-                self,
-                "Export error",
-                "Unable to export Excel file."
-                f"\n\n{error}",
-            )
+            QMessageBox.critical(self, "Export error", f"Unable to export data.\n\n{error}")
+
+    def _export_frames(self):
+        """Build shared result and metadata tables from calculation snapshots."""
+        parameter = self.last_plot_parameter
+        x_label = self.EXPORT_AXIS_LABELS.get(parameter, parameter)
+        info = self.get_selected_result()
+        settings = self.last_plot_settings
+        policy = settings.get("calibration_policy", WARNING)
+        metadata = [
+            ("Displayed viscosity", info["title"]),
+            ("X axis", x_label),
+            ("X From", self.last_plot_values[0]),
+            ("X To", self.last_plot_values[-1]),
+            ("X Step", self.last_plot_step),
+            ("Calibration policy", policy),
+            ("Calibration information", "Statuses refer only to implemented checks; each output is assessed independently."),
+        ]
+        for group in ("melt", "crystal", "vesicle"):
+            metadata.append((f"{group.title()} model", settings[f"{group}_model"]))
+            params = deepcopy(settings[f"{group}_parameters"])
+            if group == "crystal" and parameter == "γ̇ (strain rate)":
+                strain_name = self.get_strain_rate_parameter_name(params)
+                if strain_name is not None:
+                    params.pop(strain_name, None)
+            metadata.extend((f"{group.title()} parameter — {name}", value)
+                            for name, value in params.items())
+        metadata.append(("Sample inputs", "Sample snapshot contains fixed inputs; the X column overrides the swept value at each calculated point."))
+        from core.sample import OXIDES
+        oxides = set(OXIDES)
+        snapshots = []
+        for name, sample in (self.last_plot_samples or {}).items():
+            row = {"Sample": name}
+            for field, attribute in self.SAMPLE_ATTRIBUTES.items():
+                row[self.EXPORT_AXIS_LABELS[field]] = getattr(sample, attribute)
+            for attribute in dict.fromkeys([*OXIDES, *vars(sample)]):
+                if attribute in {"name", *self.SAMPLE_ATTRIBUTES.values(), *self.RESULT_KEYS}:
+                    continue
+                value = getattr(sample, attribute, None)
+                if value is None or isinstance(value, (str, int, float, bool, np.number)):
+                    row[f"{attribute} (wt%)" if attribute in oxides else attribute] = value
+            snapshots.append(row)
+        labels = {
+            "log10_eta_m": "Melt viscosity log₁₀ ηm (Pa·s)",
+            "eta_r_c": "Crystal correction factor ηr,c",
+            "log10_eta_mc": "Crystal-bearing magma viscosity log₁₀ ηmc (Pa·s)",
+            "eta_r_b": "Vesicle correction factor ηr,b",
+            "log10_eta_mb": "Vesicle-bearing magma viscosity log₁₀ ηmb (Pa·s)",
+            "log10_eta_mcb": "Three-phase magma viscosity log₁₀ ηmcb (Pa·s)",
+        }
+        frames = {}
+        used_names = {"parameters", "samples"}
+        for name, results in self.last_plot_results.items():
+            rows = []
+            for x, result in zip(self.last_plot_values, results):
+                message = self._output_error(result, info["key"])
+                row = {"Sample": name, x_label: x,
+                       **{label: result.get(key, np.nan) for key, label in labels.items()},
+                       "Status": "Error" if message else "OK", "Error": message,
+                       "Calibration policy": policy}
+                for key in self.RESULT_KEYS:
+                    cal = self._output_calibration(result, key)
+                    status = cal.get("status", "not_assessed")
+                    row[f"{key} calibration status"] = "ignored" if status == "not_assessed" and policy == IGNORE else status
+                    row[f"{key} calibration warnings"] = "\n".join(map(str, cal.get("warnings") or []))
+                    row[f"{key} error"] = self._output_error(result, key)
+                rows.append(row)
+            frames[self.make_sheet_name(name, used_names)] = pd.DataFrame(rows)
+        return frames, metadata, pd.DataFrame(snapshots)
 
     def _write_excel(self, filename):
-        """Write the same workbook structure used by the 3D export."""
-        used_names = {"parameters", "samples"}
+        frames, metadata, snapshots = self._export_frames()
+        frames["Parameters"] = pd.DataFrame(metadata, columns=["Parameter", "Value"])
+        frames["Samples"] = snapshots
+        return write_excel_workbook(filename, frames, self._format_excel_subscripts)
 
-        parameter = self.last_plot_parameter
-        x_label = self.EXPORT_AXIS_LABELS.get(
-            parameter,
-            parameter,
-        )
-        displayed = self.get_selected_result()["title"]
-
-        x_from = (
-            self.last_plot_values[0]
-            if self.last_plot_values
-            else None
-        )
-        x_to = (
-            self.last_plot_values[-1]
-            if self.last_plot_values
-            else None
-        )
-
-        metadata = [
-            ("Displayed viscosity", displayed),
-            ("X axis", x_label),
-            ("X From", x_from),
-            ("X To", x_to),
-            ("X Step", self.last_plot_step),
+    def _write_csv(self, filename):
+        frames, metadata, _ = self._export_frames()
+        from core.sample import OXIDES
+        snapshots = [
+            {"Sample": name, **{oxide: getattr(sample, oxide, 0.0) for oxide in OXIDES},
+             "Temperature": sample.temperature, "Crystals": sample.crystals,
+             "Vesicles": sample.Vesicles}
+            for name, sample in self.last_plot_samples.items()
         ]
-
-        settings = self.last_plot_settings
-
-        for group in ("melt", "crystal", "vesicle"):
-            metadata.append(
-                (
-                    f"{group.title()} model",
-                    settings[f"{group}_model"],
-                )
-            )
-
-            parameters = deepcopy(
-                settings[f"{group}_parameters"]
-            )
-
-            if (
-                group == "crystal"
-                and parameter == "γ̇ (strain rate)"
-            ):
-                strain_name = (
-                    self.get_strain_rate_parameter_name(
-                        parameters
-                    )
-                )
-
-                if strain_name is not None:
-                    parameters.pop(
-                        strain_name,
-                        None,
-                    )
-
-            metadata.extend(
-                (
-                    f"{group.title()} parameter — {name}",
-                    value,
-                )
-                for name, value in parameters.items()
-            )
-
-        metadata.append(
-            (
-                "Sample inputs",
-                "Samples sheet contains fixed inputs; "
-                "the X column overrides the swept value "
-                "at each calculated point.",
-            )
-        )
-
-        snapshots = []
-        oxides = list(
-            getattr(
-                getattr(
-                    self.main_window,
-                    "composition_panel",
-                    None,
-                ),
-                "OXIDES",
-                (),
-            )
-        )
-
-        for name, sample in (
-            (self.last_plot_samples or {}).items()
-        ):
-            record = {"Sample": name}
-
-            for physical_parameter, attribute in (
-                self.SAMPLE_ATTRIBUTES.items()
-            ):
-                record[
-                    self.EXPORT_AXIS_LABELS[
-                        physical_parameter
-                    ]
-                ] = getattr(
-                    sample,
-                    attribute,
-                )
-
-            attributes = (
-                vars(sample)
-                if hasattr(sample, "__dict__")
-                else {}
-            )
-
-            for attribute in dict.fromkeys(
-                [*oxides, *attributes]
-            ):
-                if attribute in {
-                    "name",
-                    *self.SAMPLE_ATTRIBUTES.values(),
-                    *self.RESULT_KEYS,
-                }:
-                    continue
-
-                value = getattr(
-                    sample,
-                    attribute,
-                    None,
-                )
-
-                if (
-                    value is None
-                    or isinstance(
-                        value,
-                        (
-                            str,
-                            int,
-                            float,
-                            bool,
-                            np.number,
-                        ),
-                    )
-                ):
-                    record[
-                        (
-                            f"{attribute} (wt%)"
-                            if attribute in oxides
-                            else attribute
-                        )
-                    ] = value
-
-            snapshots.append(record)
-
-        with pd.ExcelWriter(
-            filename,
-            engine="openpyxl",
-        ) as writer:
-
-            for sample_name, sample_results in (
-                self.last_plot_results.items()
-            ):
-                rows = []
-
-                for x_value, result in zip(
-                    self.last_plot_values,
-                    sample_results,
-                ):
-                    message = self._error_messages.get(
-                        (sample_name, x_value),
-                        "",
-                    )
-
-                    rows.append(
-                        {
-                            "Sample":
-                                sample_name,
-
-                            x_label:
-                                x_value,
-
-                            "Melt viscosity "
-                            "log₁₀ ηm (Pa·s)":
-                                result.get(
-                                    "log10_eta_m",
-                                    np.nan,
-                                ),
-
-                            "Crystal correction "
-                            "factor ηr,c":
-                                result.get(
-                                    "eta_r_c",
-                                    np.nan,
-                                ),
-
-                            "Crystal-bearing magma "
-                            "viscosity log₁₀ ηmc (Pa·s)":
-                                result.get(
-                                    "log10_eta_mc",
-                                    np.nan,
-                                ),
-
-                            "Vesicle correction "
-                            "factor ηr,b":
-                                result.get(
-                                    "eta_r_b",
-                                    np.nan,
-                                ),
-
-                            "Vesicle-bearing magma "
-                            "viscosity log₁₀ ηmb (Pa·s)":
-                                result.get(
-                                    "log10_eta_mb",
-                                    np.nan,
-                                ),
-
-                            "Three-phase magma "
-                            "viscosity log₁₀ ηmcb (Pa·s)":
-                                result.get(
-                                    "log10_eta_mcb",
-                                    np.nan,
-                                ),
-
-                            "Status":
-                                (
-                                    "Error"
-                                    if message
-                                    else "OK"
-                                ),
-
-                            "Error":
-                                message,
-                        }
-                    )
-
-                sheet_name = self.make_sheet_name(
-                    sample_name,
-                    used_names,
-                )
-
-                pd.DataFrame(rows).to_excel(
-                    writer,
-                    sheet_name=sheet_name,
-                    index=False,
-                )
-
-            pd.DataFrame(
-                metadata,
-                columns=["Parameter", "Value"],
-            ).to_excel(
-                writer,
-                sheet_name="Parameters",
-                index=False,
-            )
-
-            pd.DataFrame(
-                snapshots,
-            ).to_excel(
-                writer,
-                sheet_name="Samples",
-                index=False,
-            )
-
-            for sheet in writer.book.worksheets:
-                sheet.freeze_panes = "A2"
-                sheet.auto_filter.ref = (
-                    sheet.dimensions
-                )
-
-                for cells in sheet.iter_cols(
-                    min_row=1,
-                    max_row=1,
-                ):
-                    cell = cells[0]
-                    sheet.column_dimensions[
-                        cell.column_letter
-                    ].width = min(
-                        40,
-                        max(
-                            17,
-                            len(
-                                str(cell.value)
-                            ) + 3,
-                        ),
-                    )
-
-        self._format_excel_subscripts(
-            filename
-        )
+        return write_csv_bundle(filename, pd.concat(list(frames.values()), ignore_index=True),
+                                metadata, snapshots)
 
     @staticmethod
     def make_sheet_name(name, used_names):
@@ -2211,7 +1710,7 @@ class PlotWindow(QMainWindow):
             )
 
         sheet_name = (
-            sheet_name[:31]
+            re.sub(r"[\x00-\x1f]", "_", sheet_name)[:31].strip("'")
             or "Sample"
         )
 
@@ -2301,11 +1800,9 @@ class PlotWindow(QMainWindow):
 
 
     def _mvl_icon(self):
-        """Resolve the same application logo even from another working directory."""
-        for path in (Path(__file__).resolve().parents[1] / "resources" / "logo.png",
-                     Path("resources/logo.png")):
-            if path.is_file():
-                return QIcon(str(path))
+        path = Path(__file__).resolve().parents[2] / "resources" / "logo.png"
+        if path.is_file():
+            return QIcon(str(path))
         getter = getattr(self.main_window, "windowIcon", None)
         return getter() if callable(getter) else QApplication.windowIcon()
 
@@ -2606,6 +2103,7 @@ class PlotWindow(QMainWindow):
         if self._initializing:
             return
         self._inputs_dirty = True
+        self._clear_calibration_warning()
         self.export_excel_button.setEnabled(False)
         self.export_plot_button.setEnabled(False)
         self.status_label.setText("Settings changed — calculate again." if self.last_plot_results is not None else "Ready — select samples and calculate.")
@@ -2764,9 +2262,7 @@ class PlotWindow(QMainWindow):
             self._sample_styles[name] = updated
             if name in self._curve_artists:
                 self._curve_artists[name].set(**updated)
-                self._update_legend_styles()
-            self._capture_curve_styles()
-            self.canvas.draw_idle()
+            self._refresh_result_view()
             dialog.accept()
         buttons.accepted.connect(save)
         buttons.rejected.connect(dialog.reject)
@@ -2820,56 +2316,16 @@ class PlotWindow(QMainWindow):
         self.point_increase_button.setEnabled(enabled and value < self.point_selector.maximum())
 
     def _query_point(self, x):
-        """Evaluate the actual model at X, without interpolating the grid."""
-        if self._point_cache_x == x:
-            return self._point_cache
-        index = next((i for i, value in enumerate(self.last_plot_values) if float(value) == x), None)
-        answers = {}
-        if index is not None:
-            for name, results in self.last_plot_results.items():
-                answers[name] = results[index], self._error_messages.get((name, self.last_plot_values[index]), "")
-        else:
-            models = {
-                group: getattr(self.viscosity_engine, f"{group}_manager").get_model(self.last_plot_settings[f"{group}_model"])
-                for group in ("melt", "crystal", "vesicle")
-            }
-            for name, source_sample in self.last_plot_samples.items():
-                try:
-                    sample = deepcopy(source_sample)
-                    settings = deepcopy(self.last_plot_settings)
-                    parameter = self.last_plot_parameter
-                    if parameter in self.SAMPLE_ATTRIBUTES:
-                        setattr(sample, self.SAMPLE_ATTRIBUTES[parameter], x)
-                    elif parameter == "γ̇ (strain rate)":
-                        parameters = settings["crystal_parameters"]
-                        strain_name = "strain_rate" if "strain_rate" in parameters else None
-                        if strain_name is None and "gamma" in parameters:
-                            label = str(getattr(models["crystal"], "parameters", {}).get("gamma", {}).get("label", "")).lower()
-                            if any(text in label for text in ("strain", "γ̇", "s⁻¹", "s^-1")):
-                                strain_name = "gamma"
-                        if strain_name is None:
-                            raise ValueError("The selected crystal model does not use strain rate.")
-                        parameters[strain_name] = x
-                        lo, hi = getattr(models["crystal"], "model_parameter_limits", {}).get(strain_name, (None, None))
-                        if (lo is not None and x < lo) or (hi is not None and x > hi):
-                            raise ValueError("Strain rate is outside the selected model limits.")
-                    for group, model in models.items():
-                        limits = dict(getattr(model, "model_physical_limits", {}) or {})
-                        dynamic_method = getattr(model, "get_dynamic_physical_limits", None)
-                        dynamic = (dynamic_method(settings[f"{group}_parameters"]) or {}) if callable(dynamic_method) else {}
-                        limits.update(dynamic)
-                        for physical, (lo, hi) in limits.items():
-                            if physical not in self.SAMPLE_ATTRIBUTES:
-                                continue
-                            value = float(getattr(sample, self.SAMPLE_ATTRIBUTES[physical]))
-                            if not math.isfinite(value) or not self.value_within_limit(value, lo, hi, physical, physical in dynamic):
-                                raise ValueError(f"{settings[f'{group}_model']}: " + self._limit_text(physical, lo, hi, physical in dynamic or physical == "Vesicles"))
-                    result = self.viscosity_engine.calculate(sample=sample, **settings)
-                    answers[name] = result, ""
-                except Exception as error:
-                    answers[name] = self._empty_result(), str(error)
-        self._point_cache_x, self._point_cache = x, answers
-        return answers
+        key = self.get_selected_result()["key"]
+        if self._point_cache_x != x:
+            index = next((i for i, value in enumerate(self.last_plot_values) if float(value) == x), None)
+            if index is not None:
+                answers = {name: results[index] for name, results in self.last_plot_results.items()}
+            else:
+                answers = {name: self._evaluate_point(sample, self.last_plot_settings, self.last_plot_parameter, x)
+                           for name, sample in self.last_plot_samples.items()}
+            self._point_cache_x, self._point_cache = x, answers
+        return {name: (result, self._output_error(result, key)) for name, result in self._point_cache.items()}
 
     def _update_point_table(self, *_):
         if self.last_plot_results is None or not self.last_plot_values:
@@ -2893,7 +2349,9 @@ class PlotWindow(QMainWindow):
                     item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 else:
                     item.setForeground(QColor(to_hex(self._sample_styles[str(name)]["color"])))
-                item.setToolTip(message or f"{parameter} = {x:.12g} {self.PARAMETER_UNITS[parameter]}")
+                calibration = self._output_calibration(result, info["key"])
+                warnings = calibration.get("warnings") or []
+                item.setToolTip(message or "\n".join(map(str, warnings)) or f"{parameter} = {x:.12g} {self.PARAMETER_UNITS[parameter]}")
                 self.results_table.setItem(row, column, item)
 
 
@@ -2909,7 +2367,7 @@ class PlotWindow(QMainWindow):
         dialog.setWindowTitle("2D Plot — point errors")
         dialog.resize(900, 510)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(self._note(f"{len(self.last_plot_errors)} failed points. Showing up to 2,000; Excel includes all errors."))
+        layout.addWidget(self._note(f"{len(self.last_plot_errors)} failed points. Showing up to 2,000; Export includes all errors."))
         table = QTableWidget(min(2000, len(self.last_plot_errors)), 3)
         table.setHorizontalHeaderLabels(("Sample", self.EXPORT_AXIS_LABELS.get(self.last_plot_parameter, "X"), "Reason"))
         table.setEditTriggers(QAbstractItemView.NoEditTriggers)
