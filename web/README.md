@@ -1,6 +1,6 @@
 # MagmaViscoLab 1.1 — Web interface
 
-A Streamlit interface for the original MagmaViscoLab 1.1 Python package. This is a **web release candidate**; it is not yet deployed. The Desktop and Python distributions are unchanged. The current Python 1.1 plotting-enabled wheel is included in `vendor/`; its numerical implementation is identical to the earlier web wheel. No rheological equations have been reimplemented in this interface.
+A Streamlit interface for the original MagmaViscoLab 1.1 Python package. The web application is available at [magmaviscolab.streamlit.app](https://magmaviscolab.streamlit.app/). The Desktop and Python distributions are unchanged. The current Python 1.1 plotting-enabled wheel is included in `vendor/`; its numerical implementation is identical to the earlier web wheel. No rheological equations have been reimplemented in this interface.
 
 ## Run locally
 
@@ -66,11 +66,11 @@ The web edition has deliberate resource limits: 10 MB per upload, 200 samples, 2
 .\.venv\Scripts\python.exe -m pytest -q tests
 ```
 
-The backend tests compare 24 worked reference examples covering all 22 model implementations, both Pal/Mader regimes, 18 multifase results, calibration policies, fixed input constraints, grid evaluations, model comparisons, Plotly figure construction and Excel/CSV import/export. The 52 backend tests passed in Linux Python 3.13 with the exact supplied 1.1 wheel, including multi-surface plots, shared colour limits, mesh, NaN gaps, desktop-style legend and display notation, and unchanged result exports. Streamlit was not available in the build environment, so the included AppTest suite (five tests, including navigation, multi-surface selection and persistence of model settings) was skipped. The original web version was opened and its single-sample calculation checked by the author on Windows; the revised interface still requires a browser check. Run it locally after installation and manually check the browser interface, chart export and file uploader. The full desktop GUI and web UI have not yet been systematically compared at the interaction level. No new external experimental verification was performed.
+The backend tests compare 24 worked reference examples covering all 22 model implementations, both Pal/Mader regimes, 18 multifase results, calibration policies, fixed input constraints, grid evaluations, model comparisons, Plotly figure construction and Excel/CSV import/export. The 52 backend tests passed in Linux Python 3.13 with the exact supplied 1.1 wheel, including multi-surface plots, shared colour limits, mesh, NaN gaps, desktop-style legend and display notation, and unchanged result exports. Streamlit was not available in the build environment, so the included AppTest suite (five tests, including navigation, multi-surface selection and persistence of model settings) was skipped. The web version and subsequent interface updates were tested by the author on Windows, and the application was deployed on Streamlit Community Cloud. Run it locally after installation and manually check the browser interface, chart export and file uploader. The full desktop GUI and web UI have not yet been systematically compared at the interaction level. No new external experimental verification was performed.
 
 ## Deploying on Streamlit Community Cloud
 
-Use the root entry point `streamlit_app.py`, root `requirements.txt` and root `.streamlit/config.toml` in the combined repository. Local standalone operation from this `web/` directory still uses `app.py` and its own requirements file. See [release preparation](../docs/RELEASE_CHECKLIST.md). Hosted deployment remains untested.
+Use the root entry point `streamlit_app.py`, root `requirements.txt` and root `.streamlit/config.toml` in the combined repository. Local standalone operation from this `web/` directory still uses `app.py` and its own requirements file. See [release preparation](../docs/RELEASE_CHECKLIST.md). The hosted deployment is available at [magmaviscolab.streamlit.app](https://magmaviscolab.streamlit.app/). Keep the deployed branch available until the application is deliberately migrated.
 
 ## Repository layout
 
@@ -83,7 +83,7 @@ Use the root entry point `streamlit_app.py`, root `requirements.txt` and root `.
 - `requirements.txt`, `.streamlit/config.toml`: dependency list and web theme
 - `install_web.bat`, `run_web.bat`: Windows launch helpers
 
-Citation: use MagmaViscoLab 1.1 and the original model references. Final manuscript citation, license and archive DOI must be supplied by the project author before public distribution.
+Citation: use MagmaViscoLab 1.1 and the original model references. The GPLv3 licence is included in the repository and the wheel. The final manuscript citation and version-specific Zenodo DOI will be added when available.
 
 ### Display notation
 Web output labels follow the Desktop convention `log₁₀ η (Pa s)` with true phase-specific subscripts in graphical labels and cards, descriptive phase names in plain-text widgets and tables, and `η` for relative viscosity. Logarithmic values are dimensionless (Pa s specifies the reference viscosity unit). Internal identifiers and CSV/XLSX column names remain unchanged for compatibility with the Python API.

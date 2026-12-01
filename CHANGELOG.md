@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1 — release candidate
+## 1.1
 
 ### Desktop
 - Extended rheological model documentation, equations, parameters and calibration ranges.
@@ -22,7 +22,7 @@
 - Scientific source files preserved. The three front ends share the same computational implementation.
 - Prior equation benchmark: 107 outcomes; 146 prior comparisons against original author spreadsheets. These are numerical checks, not independent experimental validation.
 - Minor numerical differences in Giordano molar masses and calibration boundary rounding remain as previously documented.
-- Hosted Streamlit deployment, final release metadata and PyPI publication remain pending.
+- Streamlit Community Cloud deployment and PyPI publication completed; Windows installer built and tested. GitHub release assets, version-specific Zenodo DOI and remaining installer dependency-licence checks are pending.
 
 ## 1.0.0
 

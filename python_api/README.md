@@ -1,6 +1,6 @@
 # MagmaViscoLab Python — simplified API (1.1)
 
-The Python interface uses the canonical desktop MVL 1.1 scientific sources. The Python distribution uses the same version number (1.1) as desktop MVL. The simplified interface does not change the numerical equations, coefficients or calibration policy. Existing advanced API calls remain supported. This is a local wheel, not yet a PyPI release.
+The Python interface uses the canonical desktop MVL 1.1 scientific sources. The Python distribution uses the same version number (1.1) as desktop MVL. The simplified interface does not change the numerical equations, coefficients or calibration policy. Existing advanced API calls remain supported. Version 1.1 is available on [PyPI](https://pypi.org/project/magmaviscolab/1.1/).
 
 ## Installation
 
@@ -102,8 +102,10 @@ internal import names adjusted. Equations, coefficients and calibration limits a
 
 From the extracted source directory: `python -m pip install .`
 Or install the supplied wheel: `python -m pip install magmaviscolab-1.1-py3-none-any.whl`.
-The package is not yet published on PyPI. Python >=3.10 is declared based on syntax;
-the actual build and tests in this release were performed on Python 3.13.
+Install the published version with `python -m pip install magmaviscolab==1.1`,
+or `python -m pip install "magmaviscolab[plot]==1.1"` for optional plotting.
+Python >=3.10 is declared based on syntax; automated tests were performed on
+Python 3.13 (Linux), with additional installation and functional testing on Windows.
 
 ## Quick start
 
@@ -201,10 +203,9 @@ See [Plotting guide](examples/PLOTTING_GUIDE.md) for `plot3d`, `compare`, all ax
 Run `python -m pip install .[test]` followed by `python -m pytest tests`.
 The equation benchmark is separately available in `tests/equation_benchmark.py`.
 Run it with `python tests/equation_benchmark.py --out benchmark_results.csv`.
-This verifies numerical consistency, not empirical accuracy. The snapshot is a local
-candidate package; confirm the final desktop sources, licence and release metadata
-before publishing to PyPI or Zenodo. Cite the specific MVL version and original
-rheological parameterisations; do not use a placeholder DOI as a real citation.
+This verifies numerical consistency, not empirical accuracy. Version 1.1 is published
+on PyPI. The version-specific Zenodo DOI is pending. Cite the specific MVL version
+and original rheological parameterisations; do not use a placeholder DOI as a real citation.
 
 The aggregate calibration status can be `not_assessed` when a selected model
 has no implemented configurable checks (e.g. Mader 2013), even in strict mode.
