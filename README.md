@@ -2,7 +2,7 @@
 
 MagmaViscoLab (MVL) is a scientific tool for calculating the viscosity of silicate melts and multiphase magmas. It provides 10 melt, 8 crystal and 4 vesicle models, with a shared computational engine, model-specific parameters, calibration diagnostics and graphical analysis.
 
-**Version 1.1:** the Python package is available on [PyPI](https://pypi.org/project/magmaviscolab/1.1/) and the web application is available on [Streamlit Community Cloud](https://magmaviscolab.streamlit.app/). The Windows installer has been built and tested and will be attached to the GitHub release. The version-specific archive DOI will be added after deposition on Zenodo.
+**Version 1.1:** the Python package is available on [PyPI](https://pypi.org/project/magmaviscolab/1.1/) and the web application is available on [Streamlit Community Cloud](https://magmaviscolab.streamlit.app/). The Windows installer has been built and tested and will be attached to the GitHub release. 
 
 ## Choose an interface
 
@@ -108,6 +108,6 @@ Results from 146 prior comparisons against seven original author calculators are
 
 ## Citation and licence
 
-Cite MagmaViscoLab 1.1 and the original rheological model publications. See [CITATION.cff](CITATION.cff) for software citation metadata. The version-specific Zenodo DOI will be added after archiving version 1.1.
+Cite MagmaViscoLab 1.1 and the original rheological model publications. See [CITATION.cff](CITATION.cff) for software citation metadata. The version-specific Zenodo DOI: (https://doi.org/10.5281/zenodo.24725307)
 
 MagmaViscoLab is distributed under the GNU General Public License, version 3; see [LICENSE](LICENSE) for the applicable terms.
