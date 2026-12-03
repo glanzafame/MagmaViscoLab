@@ -9,7 +9,7 @@ MagmaViscoLab (MVL) is a scientific tool for calculating the viscosity of silica
 | Interface | Access | Use | Documentation |
 | --- | --- | --- | --- |
 | Desktop (Windows) | [GitHub Releases](https://github.com/glanzafame/MagmaViscoLab/releases) (1.1 installer pending) | Standalone graphical application, no Python installation required when using the installer | [Desktop User Guide (HTML; also available within the application)](resources/user_guide/01_introduction.html) · [Windows build](BUILD_WINDOWS.txt) |
-| Python | [PyPI](https://pypi.org/project/magmaviscolab/1.1/) | Reproducible calculations, batch workflows, custom plots and integration with other Python software | [Python User Guide (Word)](docs/MVL_Python_User_Guide_1.1.docx) · [API README](python_api/README.md) · [Plotting guide](python_api/examples/PLOTTING_GUIDE.md) |
+| Python | [PyPI](https://pypi.org/project/magmaviscolab/1.1/) | Reproducible calculations, batch workflows, custom plots and integration with other Python software | [Python User Guide (PDF)](docs/MVL_Python_User_Guide_1.1.pdf) · [API README](python_api/README.md) · [Plotting guide](python_api/examples/PLOTTING_GUIDE.md) |
 | Web | [Launch MVL Web](https://magmaviscolab.streamlit.app/) | Browser interface with Streamlit and Plotly | [Web User Guide (PDF)](docs/MVL_Web_User_Guide_1.1.pdf) · [Local Web instructions](web/README.md) |
 
 ## Desktop
