@@ -14,7 +14,7 @@ MagmaViscoLab (MVL) is a scientific tool for calculating the viscosity of silica
 
 ## Desktop
 
-The Windows installer (`MagmaViscoLab_1.1_Setup.exe`) will be available from GitHub Releases once version 1.1 is published. The installer does not require a separate Python installation. For a source installation on Windows, use PowerShell in the repository root:
+The Windows installer (`MagmaViscoLab_1.1_Setup.exe`) does not require a separate Python installation. For a source installation on Windows, use PowerShell in the repository root:
 
 ```powershell
 python -m venv .venv
@@ -86,7 +86,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run streamlit_app.py
 ```
 
-Windows users can also run `web/install_web.bat` and then `web/run_web.bat`. Never transfer `.venv` directories between machines. The cloud entry point is `streamlit_app.py`; its dependencies and theme are at repository root. The application has been tested locally on Windows and deployed on Streamlit Community Cloud. The full automated browser test suite and systematic Desktop–Web interaction parity have not been independently verified. See [release preparation](docs/RELEASE_CHECKLIST.md).
+Windows users can also run `web/install_web.bat` and then `web/run_web.bat`. Never transfer `.venv` directories between machines. The cloud entry point is `streamlit_app.py`; its dependencies and theme are at repository root. The application has been tested locally on Windows and deployed on Streamlit Community Cloud. 
 
 ## Scientific use and verification
 
@@ -108,6 +108,6 @@ Results from 146 prior comparisons against seven original author calculators are
 
 ## Citation and licence
 
-Cite MagmaViscoLab 1.1 and the original rheological model publications. See [CITATION.cff](CITATION.cff) for software citation metadata. The version-specific Zenodo DOI: (https://doi.org/10.5281/zenodo.24725307)
-
-MagmaViscoLab is distributed under the GNU General Public License, version 3; see [LICENSE](LICENSE) for the applicable terms.
+Report the exact software version, all selected rheological models, any non-default parameters and the calibration policy. Cite the original publications, not just MVL. For example: 
+Melt viscosity was calculated using Giordano et al. (2008, Eq. 1), with crystal and vesicle corrections following Vona et al. (2011, Eq. 23) and Mader et al. (2013, Eq. 28 for the low-Ca regime), respectively, in MagmaViscoLab (version 1.1). The crystal aspect ratio was 6, α = 0.06, and strain rate = 0.1 s⁻¹; the Strict calibration policy was selected. 
+Use the final archived software citation and manuscript citation once they are available. A provisional software citation format is: Lanzafame, G. (2026). MagmaViscoLab (Version 1.1) [10.5281/zenodo.22725866]. 
